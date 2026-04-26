@@ -1,90 +1,51 @@
 /**
- * PocketBase Sync — Insert DEMO license + verify collections.
+ * PocketBase Sync — Verify collections and credentials.
  * Chạy: deno run --allow-net pb_migrations/sync_to_pb.ts
  *
  * Trước khi chạy:
  * 1. Import collections từ dashboard: Settings → Import collections
  *    (1_licenses.json → 2_usage.json → 3_user_domains.json)
- * 2. Lấy API Token: Settings → API preview → copy token (eyJ...)
- * 3. Chạy với env:
- *    PB_ADMIN_TOKEN=eyJ... deno run --allow-net pb_migrations/sync_to_pb.ts
+ * 2. Chuẩn bị env:
+ *    PB_URL=...
+ *    PB_USER=...
+ *    PB_PASS=...
+ * 3. Chạy:
+ *    deno run --allow-net pb_migrations/sync_to_pb.ts
  */
 
 import "https://deno.land/std@0.224.0/dotenv/load.ts";
+import {
+  createPocketBaseCollectionClient,
+} from "../src/pocketbase/client.ts";
 
 const PB_URL = Deno.env.get("PB_URL") || "https://8qj9xau0f6ama5b.591p.pocketbasecloud.com";
 const PB_ADMIN_TOKEN = Deno.env.get("PB_ADMIN_TOKEN") || Deno.env.get("PB_TOKEN") || "";
+const PB_USER = Deno.env.get("PB_USER") || Deno.env.get("PB_EMAIL") || "";
+const PB_PASS = Deno.env.get("PB_PASS") || Deno.env.get("PB_PASSWORD") || "";
 
-if (!PB_ADMIN_TOKEN) {
-  console.warn("⚠️  PB_ADMIN_TOKEN not set via env. Set it with:");
-  console.warn("    PB_ADMIN_TOKEN=eyJ... deno run --allow-net pb_migrations/sync_to_pb.ts\n");
-}
-
-const TOKEN = PB_ADMIN_TOKEN || Deno.args[0] || "";
-
-// ─── PB API helpers ───────────────────────────────────────────────────────────
-
-async function pbReq(
-  method: "GET" | "POST" | "PATCH" | "DELETE",
-  endpoint: string,
-  body?: unknown,
-): Promise<unknown> {
-  const res = await fetch(`${PB_URL}/api/collections/${endpoint}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${TOKEN}`,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${method} ${endpoint}: ${res.status}\n${text}`);
-  if (method === "DELETE" || method === "PATCH") return null;
-  return JSON.parse(text);
-}
-
-// ─── Insert DEMO license ──────────────────────────────────────────────────────
-
-async function createDemoLicense(): Promise<void> {
-  try {
-    const existing = await pbReq(
-      "GET",
-      `licenses/records?filter=key="DEMO-PRO-XXXX"&limit=1`,
-    ) as { items: { id: string }[] };
-
-    if (existing.items.length > 0) {
-      console.log("  skip: DEMO-PRO-XXXX (exists)");
-      return;
-    }
-
-    await pbReq("POST", "licenses/records", {
-      key: "DEMO-PRO-XXXX",
-      tier: "pro",
-      site_url: "http://localhost",
-      status: "active",
-    });
-    console.log("  create: DEMO-PRO-XXXX test license ✅");
-  } catch (e) {
-    console.error("  create DEMO license failed:", String(e));
-  }
-}
+const pbClient = createPocketBaseCollectionClient({
+  url: PB_URL,
+  token: PB_ADMIN_TOKEN || Deno.args[0] || "",
+  identity: PB_USER,
+  password: PB_PASS,
+});
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 async function main() {
-  console.log("PocketBase Sync — Insert DEMO License\n");
+  console.log("PocketBase Sync — Verify Collections\n");
 
-  if (!TOKEN) {
-    console.error("❌ Missing PB_ADMIN_TOKEN. Get it from: Settings → API preview");
-    console.error("   Then run: PB_ADMIN_TOKEN=eyJ... deno run --allow-net pb_migrations/sync_to_pb.ts");
+  if (!PB_ADMIN_TOKEN && (!PB_USER || !PB_PASS)) {
+    console.error("❌ Missing PocketBase credentials.");
+    console.error("   Set either PB_ADMIN_TOKEN or PB_USER with PB_PASS.");
     Deno.exit(1);
   }
 
   // Test auth + collection existence
   try {
-    await pbReq("GET", "licenses/records?limit=0");
-    await pbReq("GET", "usage/records?limit=0");
-    await pbReq("GET", "user_domains/records?limit=0");
+    await pbClient.getList("licenses", { page: 1, perPage: 1 });
+    await pbClient.getList("usage", { page: 1, perPage: 1 });
+    await pbClient.getList("user_domains", { page: 1, perPage: 1 });
     console.log("✅ Auth OK (PB token valid)\n");
   } catch (e) {
     const msg = String(e);
@@ -102,17 +63,18 @@ async function main() {
     Deno.exit(1);
   }
 
-  // Create DEMO license
-  console.log("Creating DEMO-PRO-XXXX license...");
-  await createDemoLicense();
-
-  console.log("\n✅ Done! The API can now verify DEMO-PRO-XXXX license.");
+  console.log("\n✅ Done! PocketBase credentials and collections are ready.");
   console.log("\nTiếp theo:");
   console.log("  1. Update api/.env với PB credentials:");
   console.log(`     PB_URL=${PB_URL}`);
-  console.log("     PB_ADMIN_TOKEN=<your API token>");
+  if (PB_ADMIN_TOKEN) {
+    console.log("     PB_ADMIN_TOKEN=<your API token>");
+  } else {
+    console.log("     PB_USER=<your pocketbase user>");
+    console.log("     PB_PASS=<your pocketbase password>");
+  }
   console.log("  2. Restart API server");
-  console.log("  3. Test: POST /api/license/verify với DEMO-PRO-XXXX");
+  console.log("  3. Create production licenses through Stripe/webhook flow or admin tooling.");
 }
 
 main().catch((e) => {

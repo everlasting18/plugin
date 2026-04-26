@@ -5,7 +5,7 @@ import {
   readNumber,
   readOptionalTrimmedString,
   readString,
-} from "../src/lib/http.ts";
+} from "../src/utils/http.ts";
 
 Deno.test("expectRecord accepts plain object", () => {
   const result = expectRecord({ ok: true });

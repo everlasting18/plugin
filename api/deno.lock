@@ -2,7 +2,8 @@
   "version": "5",
   "specifiers": {
     "npm:hono@^4.6.0": "4.12.12",
-    "npm:openai@^4.52.0": "4.104.0"
+    "npm:openai@^4.52.0": "4.104.0",
+    "npm:pocketbase@~0.26.8": "0.26.8"
   },
   "npm": {
     "@types/node-fetch@2.6.13": {
@@ -197,6 +198,9 @@
       ],
       "bin": true
     },
+    "pocketbase@0.26.8": {
+      "integrity": "sha512-aQ/ewvS7ncvAE8wxoW10iAZu6ElgbeFpBhKPnCfvRovNzm2gW8u/sQNPGN6vNgVEagz44kK//C61oKjfa+7Low=="
+    },
     "tr46@0.0.3": {
       "integrity": "sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw=="
     },
@@ -229,7 +233,8 @@
   "workspace": {
     "dependencies": [
       "npm:hono@^4.6.0",
-      "npm:openai@^4.52.0"
+      "npm:openai@^4.52.0",
+      "npm:pocketbase@~0.26.8"
     ]
   }
 }

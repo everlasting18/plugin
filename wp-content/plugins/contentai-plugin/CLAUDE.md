@@ -15,20 +15,22 @@ The git repo root is at `/Applications/XAMPP/xamppfiles/htdocs/wordpress/`. See 
 
 ### Plugin Frontend (Vite + React)
 ```bash
-npm run build          # Production build → dist/ (editor.js, admin.js, calendar.js + CSS)
-npm run dev            # Watch mode — runs vite build --watch (full rebuild on changes)
+# Run from wp-content/plugins/contentai-plugin/
+npm run build          # Production build → dist/
+npm run dev            # Watch mode (full rebuild on change)
 ```
 
-The Vite build produces **three separate entry points**:
-- `editor.jsx` → `dist/editor.js` — Gutenberg sidebar plugin
-- `admin.jsx` → `dist/admin.js` — `/write` admin page
-- `calendar.jsx` → `dist/calendar.js` — `/calendar` admin page
+Two Vite entry points:
+- `src/editor/index.jsx` → `dist/editor.js` — Gutenberg sidebar plugin
+- `src/calendar/index.jsx` → `dist/calendar.js` — `/calendar` admin page
 
 ### API Backend (Deno)
 ```bash
 cd api
 deno task dev          # Dev with --watch
 deno task start        # Production start
+deno test              # Run all tests in api/tests/
+deno test tests/foo.test.ts   # Run a single test file
 ```
 
 ### Docker (full stack)
@@ -36,87 +38,128 @@ deno task start        # Production start
 docker-compose up       # Runs API on 127.0.0.1:3000
 ```
 
-Uses `api/Dockerfile`. Environment variables: `OPENROUTER_API_KEY`, `TAVILY_API_KEY`, `PB_URL`, `PB_ADMIN_TOKEN`. Defaults: `PORT=3000`, `OPENROUTER_BASE_URL=https://openrouter.ai/api/v1`, `OPENROUTER_MODEL=google/gemini-2.5-flash-lite`, `OPENROUTER_MODEL_FALLBACK=google/gemini-2.5-flash-lite`, `FREE_LIMIT=5`.
+## Environment Variables (API)
+
+Set in `api/.env` for local dev. All optional except `OPENROUTER_API_KEY`.
+
+| Variable | Default | Notes |
+|----------|---------|-------|
+| `OPENROUTER_API_KEY` | — | Required |
+| `TAVILY_API_KEY` | — | Required for web search |
+| `OPENROUTER_MODEL` | `openai/gpt-4o-mini` | Primary AI model |
+| `OPENROUTER_MODEL_FALLBACK` | `openai/gpt-4o` | Auto-used on 429/503/529 |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | |
+| `PORT` | `3000` | |
+| `FREE_LIMIT` | `5` | Free posts/month |
+| `PB_URL` | — | Enables PocketBase storage |
+| `PB_ADMIN_TOKEN` | — | PB auth (token or user+pass) |
+| `PB_USER` / `PB_PASS` | — | PB auth alternative |
+
+Without `PB_URL`, storage falls back to JSON files (`api/src/data/licenses.json`, `api/src/data/usage.json`).
 
 ## Architecture
 
 ### Plugin Frontend (`src/`)
 
-Three independent React apps built with Vite:
+Two independent React apps. WordPress packages (`@wordpress/*`) are **externalized** — accessed via `wp.*` globals at runtime, not bundled. CSS Modules used throughout.
 
-1. **Gutenberg Editor** (`src/editor/`) — Injected into Gutenberg via `wp.plugins.registerPlugin`
-   - `index.jsx` — Entry point, registers the plugin
-   - `App.jsx` — Root component managing panel state, keyword, results
-   - `left-panel/` — Sidebar UI: keyword input, tone/length/framework selectors, result cards
-   - `floating-toolbar/` — Contextual toolbar that appears on text selection for rewrite actions
-   - `top-bar/` — Top bar component injected into editor
+**Gutenberg Editor** (`src/editor/`):
+- `index.jsx` — Calls `wp.plugins.registerPlugin('contentai', { render: () => <App /> })`
+- `App.jsx` — Root: manages `panelOpen`, `keyword`, `results[]`
+- `left-panel/LeftPanel.jsx` — Injected into Gutenberg DOM via `createPortal` (targets `.edit-post-layout__content` or equivalent). Handles streaming generate, settings dropdown, usage badge, contextual error display
+- `floating-toolbar/FloatingToolbar.jsx` — Listens to `selectionchange`, appears over selected text for rewrite actions (rewrite/shorter/longer/simpler)
+- `top-bar/TopBar.jsx` — Toggle button in editor top bar
 
-2. **Admin Write** (`src/admin/`) — Full-page AI writing at `/write`
-   - `AdminApp.jsx` — Creates draft posts via WP REST API
-   - `PromptInput.jsx`, `SettingsDropdown.jsx` — Input components
+**Calendar** (`src/calendar/`):
+- `CalendarApp.jsx` — Fetches drafts + scheduled posts, manages state
+- `CalendarGrid.jsx` — Monthly grid with drag-and-drop
+- `Sidebar.jsx` — Draft list (drag source)
+- `ScheduleModal.jsx` — Time picker, calls `/wp-json/contentai/v1/schedule`
 
-3. **Admin Calendar** (`src/calendar/`) — Drag-and-drop content scheduling at `/calendar`
-   - `CalendarApp.jsx` — Manages drafts, calendar posts, category filters
-   - `CalendarGrid.jsx` — Monthly grid with drag-and-drop scheduling
-   - `Sidebar.jsx` — Draft posts list
-   - `ScheduleModal.jsx` — Time picker for scheduling
-
-**Shared**: `src/lib/api.js` — API client wrapping fetch calls to backend. WordPress packages (`@wordpress/*`) are externalized and accessed via `wp.*` globals. CSS Modules used throughout.
+**API client** (`src/lib/api.js`):
+- `api.generateStream()` — async generator, reads stream line-by-line, yields progress, parses `[DONE] {...}` / `[ERROR] ...`
+- `api.rewrite()` — standard POST, returns JSON
+- Auto-injects `x-license-key` + `x-site-url` from `window.contentaiData`
 
 ### PHP Plugin (`contentai.php`)
 
-- Registers admin menu: Dashboard (parent), Write, Calendar, History, Settings
-- Enqueues three separate React apps with their WordPress dependencies
-- Generates JWT tokens for API auth, passed via `wp_localize_script` as `window.contentaiData`
-- Tracks free tier usage (5 generations/month per user) via WordPress options
-- Injects CSS for Gutenberg layout integration
-- Adds `type="module"` to Vite-built script tags
+- Auto-detects local vs production API URL (localhost → localhost:3000, else PocketBase cloud)
+- Custom REST routes at `/wp-json/contentai/v1/`: `GET /posts`, `POST /posts`, `GET /categories`, `POST /schedule`
+- AJAX fallback (`wp_ajax_contentai_api`, `wp_ajax_contentai_schedule`) for when REST API is blocked
+- Injects `window.contentaiData` via `wp_localize_script` (apiUrl, licenseKey, siteUrl, isPro, usedCount, freeLimit, etc.)
+- Adds `type="module"` to Vite script tags via `script_loader_tag` filter
+- Inline CSS adjusts Gutenberg layout when left panel is open (`.contentai-left-open` body class)
 
 ### API Backend (`api/src/`)
 
-- **Framework**: Hono on Deno
-- **License Middleware** (`lib/license.ts`): License verification + usage tracking. Auto-detects PB vs JSON storage.
-- **Routes** (`routes/`):
-  - `POST /api/generate` — Full articles, intros, conclusions, outlines
-  - `POST /api/rewrite` — Text rewriting with tone/style instructions
-  - `POST /api/meta` — SEO meta title + description
-  - `POST /api/license/verify` — Activate license key
-  - `POST /api/license/check` — Quick license verification
-- **Prompts** (`prompts/`): Vietnamese prompt templates. Content generation supports 8 frameworks: APP+PAS, AIDA, PAS, E-E-A-T, Hero's Journey, Problem-Solution, Storytelling, News
-- **OpenRouter service** (`services/openrouter.ts`): Uses OpenAI SDK pointed at OpenRouter, auto-falls back to `OPENROUTER_MODEL_FALLBACK` on 429/503 errors
-- **Config** (`config.ts`): Reads from `.env` — `PORT`, `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`, `OPENROUTER_MODEL_FALLBACK`, `FREE_LIMIT`, `PB_URL`, `PB_ADMIN_TOKEN`
+**Entry & routing:**
+- `main.ts` → `app.ts` (Hono) → `router.ts`
+- `router.ts` registers `/license` routes **before** the license middleware (avoids chicken-egg), then mounts middleware, then `/generate`, `/rewrite`, `/meta`, `/logs`
 
-### License Key System
+**License middleware** (`src/middleware/license.ts`):
+1. `x-license-key` + `x-site-url` → verify key, set `AuthContext` (pro or free) → continue
+2. Only `x-site-url` → free tier, check usage → continue or 429
+3. Neither → 401
 
-**Dual-mode storage** (auto-detect):
-- **Production** (`PB_URL` + `PB_ADMIN_TOKEN` set): PocketBase Cloud
-- **Dev** (no PB env): JSON files (`licenses.json`, `usage.json`)
+Verification results cached in-memory for **5 minutes** (Map in `src/services/license/service.ts`).
 
-**Middleware flow** (`lib/license.ts` → `routes/mod.ts`):
-1. `x-license-key` header present → `verifyLicense()` → Pro tier, unlimited
-2. Only `x-site-url` header → `checkUsage()` → Free tier, 5 posts/month
-3. Nothing → 401 error
+Demo license activation is disabled by default. Only enable `CONTENTAI_ENABLE_DEMO_LICENSES=true` in isolated local development.
 
-**Tiers:**
-- **Free**: 5 bài/tháng, track bằng site_url
-- **Pro**: Unlimited, verify bằng license key
-
-**Middleware placement**: `/license/*` routes registered BEFORE middleware to avoid chicken-egg problem. See `docs/LICENSE_SYSTEM.md` for full architecture.
-
-### Data Flow
+**Agent pipeline** — `POST /api/generate` streams through:
 
 ```
-User input (React) → POST /api/generate → License Middleware → Agent Pipeline → OpenRouter → Response
-                                           │
-                                           ├─ x-license-key → verify (PB/JSON)
-                                           └─ x-site-url → checkUsage (PB/JSON)
+resolveFrameworkPlan()           ← src/agents/planner/strategy.ts
+  ↓
+runResearchAgent()               ← src/agents/research/run.ts (once, shared across N posts)
+  ↓
+for i = 1..N:
+  runWriterAgent()               ← src/agents/writer/run.ts
+  needsEditorialReview()         ← src/agents/editor/reviewGate.ts (structural checks)
+  if fail → runRevisionLoop()    ← src/agents/editor/revisionLoop.ts
+    ├─ runEditorAgent()          ← AI review (JSON output: scores + issues)
+    └─ runWriterAgent() again    ← rewrite with feedback (max 1 rewrite, 2 reviews)
+  ↓
+[DONE] { posts: [...] }
+incrementUsage()                 ← after stream closes, free tier only
 ```
+
+**Planner** (`src/agents/planner/strategy.ts`):
+- Detects keyword intent via regex: `how_to | comparison | listicle | transactional | story | informational`
+- Scoring system picks best framework: `adaptive_hybrid`, `eeat_skyscraper`, `howto`, `pas`, `aida`
+- Builds `strategyHint` (5 mandatory layers: intent fit, credibility, readability, actionability, SEO natural) injected into Writer prompt
+
+**Editor Gate** (`src/agents/editor/reviewGate.ts`):
+- Structural checks: H1 count, word count, H2 count, list presence (howto), FAQ section (long-form/eeat)
+- If all pass → skip AI editor (saves tokens)
+- Thresholds defined in `src/config/content.ts`
+
+**Content constants** (`src/config/content.ts`): All tunable limits live here — `MAX_REWRITE_ATTEMPTS=1`, `MAX_EDITOR_REVIEWS=2`, `WRITER_MAX_TOKENS_BY_LENGTH`, `EDITOR_GATE_MIN_WORDS_BY_LENGTH`, etc.
+
+**AI service** (`src/services/ai/openrouter.ts`):
+- Uses OpenAI SDK pointed at OpenRouter
+- `aiComplete()` auto-falls back to `OPENROUTER_MODEL_FALLBACK` on 429/503/529
+- `parseJSON()` strips markdown fences before parsing — handles AI responses wrapped in ` ```json ``` `
+
+**License storage** (`src/services/license/storage.ts`):
+- `USE_PB = !!PB_URL && !!(PB_ADMIN_TOKEN || (PB_USER && PB_PASS))`
+- All storage operations branch on `USE_PB` — same interface either way
+- Usage tracked by `domain_id` (deterministic hash from hostname) + `month` key (`YYYY_MM`)
+
+## Testing
+
+No automated test runner is configured for the plugin frontend. The API has Deno tests in `api/tests/`.
+
+Manual test checklist: see `TESTING.md`. Key flows to verify after changes:
+- Generate from Gutenberg left panel (streaming + insert blocks)
+- Free quota enforcement (429 at limit, count increments correctly)
+- Calendar drag-and-drop scheduling (AJAX + REST both paths)
+- License activation + 24h re-verify cycle (PHP side)
 
 ## Key Details
 
-- **UI Language**: Vietnamese throughout
-- **API Auth**: License key via `x-license-key` header + site URL via `x-site-url` header (JWT removed)
-- **API URL**: `window.contentaiData.apiUrl` from PHP, falls back to `http://localhost:3000/api`
-- **Models**: `OPENROUTER_MODEL` and `OPENROUTER_MODEL_FALLBACK` env vars. Defaults: `google/gemini-2.5-flash-lite`
-- **License System**: SaaS model — Free (5/month) vs Pro (unlimited). Full docs: `docs/LICENSE_SYSTEM.md`
-- **No test framework** is currently configured
+- **UI language**: Vietnamese throughout (prompts, error messages, UI labels)
+- **Auth headers**: `x-license-key` (Pro) + `x-site-url` (both tiers) — JWT was removed
+- **`window.contentaiData`**: injected by PHP, consumed by React. Contains `apiUrl`, `licenseKey`, `siteUrl`, `isPro`, `usedCount`, `freeLimit`, `usageAvailable`
+- **Framework selection**: user picks from `auto | adaptive_hybrid | eeat_skyscraper | howto | pas | aida` — `auto` runs the planner scoring
+- **Stream protocol**: plain text, one line per chunk. `[DONE] <json>` signals completion. `[ERROR] <message>` signals failure
+- **Gutenberg injection**: LeftPanel uses `createPortal` into a `<div id="contentai-left-panel">` inserted as first child of the editor layout. Body class `contentai-left-open` triggers CSS that shrinks the editor content area

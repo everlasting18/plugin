@@ -44,7 +44,7 @@ export default function ScheduleModal({ postTitle, targetDate, onConfirm, onCanc
 
         <div className={styles.postInfo}>
           <span className={styles.postLabel}>Bài viết:</span>
-          <span className={styles.postTitle} dangerouslySetInnerHTML={{ __html: postTitle }} />
+          <span className={styles.postTitle}>{postTitle}</span>
         </div>
 
         <div className={styles.dateInfo}>

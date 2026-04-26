@@ -1,14 +1,24 @@
 ---
+import type { Locale } from '../i18n/config';
+import { localizePath } from '../i18n/config';
+import { getDictionary } from '../i18n/messages';
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Features from '../components/Features.astro';
 import Pricing from '../components/Pricing.astro';
 import Download from '../components/Download.astro';
 import Footer from '../components/Footer.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).home;
 ---
 
-<Layout>
-  <Header />
+<Layout title={copy.title} description={copy.description} locale={locale}>
+  <Header locale={locale} />
 
   <section class="hero">
     <div class="container">
@@ -16,33 +26,30 @@ import Footer from '../components/Footer.astro';
         <div class="hero-copy">
           <div class="hero-badge">
             <span class="hero-dot"></span>
-            Editorial AI cho WordPress
+            {copy.heroBadge}
           </div>
           <h1 class="hero-title">
-            Biến WordPress thành
-            <span>phòng biên tập AI</span>
-            gọn, nhanh và có kỷ luật.
+            {copy.heroTitleLeading}
+            <span>{copy.heroTitleAccent}</span>
+            {copy.heroTitleTrailing}
           </h1>
-          <p class="hero-desc">
-            ContentAI giúp đội content tạo outline, viết bài, tối ưu SEO và xuất bản ngay trong Gutenberg.
-            Không phải nhảy tab. Không phải copy-paste. Không phải vá lại cấu trúc sau cùng.
-          </p>
+          <p class="hero-desc">{copy.heroDesc}</p>
           <div class="hero-actions">
-            <a href="/login" class="btn btn-primary hero-btn">Bắt đầu miễn phí</a>
-            <a href="#pricing" class="btn btn-secondary hero-btn">Xem gói Pro</a>
+            <a href={localizePath(locale, '/login/')} class="btn btn-primary hero-btn">{copy.heroPrimaryCta}</a>
+            <a href={localizePath(locale, '/#pricing')} class="btn btn-secondary hero-btn">{copy.heroSecondaryCta}</a>
           </div>
           <div class="hero-stats">
             <div class="stat">
-              <strong>5 bài</strong>
-              <span>quota miễn phí mỗi tháng</span>
+              <strong>{copy.stats[0].value}</strong>
+              <span>{copy.stats[0].label}</span>
             </div>
             <div class="stat">
-              <strong>Auto + 5</strong>
-              <span>framework viết có thể ép tay</span>
+              <strong>{copy.stats[1].value}</strong>
+              <span>{copy.stats[1].label}</span>
             </div>
             <div class="stat">
-              <strong>Gutenberg</strong>
-              <span>viết, rewrite và schedule ngay trong editor</span>
+              <strong>{copy.stats[2].value}</strong>
+              <span>{copy.stats[2].label}</span>
             </div>
           </div>
         </div>
@@ -50,34 +57,32 @@ import Footer from '../components/Footer.astro';
         <div class="hero-board">
           <div class="board-card board-card-main">
             <div class="board-card-head">
-              <span class="eyebrow">Workflow</span>
-              <span class="board-pill">Auto planner</span>
+              <span class="eyebrow">{copy.workflowEyebrow}</span>
+              <span class="board-pill">{copy.workflowBadge}</span>
             </div>
-            <h3>Từ keyword đến draft hoàn chỉnh trong một luồng duy nhất</h3>
+            <h3>{copy.workflowTitle}</h3>
             <ul class="board-list">
-              <li>Planner chọn framework theo intent và audience.</li>
-              <li>Research kéo dữ liệu, stats và case study trước khi viết.</li>
-              <li>Writer và Editor khóa lại cấu trúc để bài đọc mượt hơn.</li>
+              {copy.workflowItems.map((item) => <li>{item}</li>)}
             </ul>
           </div>
           <div class="board-grid">
             <div class="board-card">
-              <span class="eyebrow">SEO</span>
-              <strong>Meta title + description</strong>
-              <p>Tạo cùng lúc với bài viết để giảm bước hậu kỳ.</p>
+              <span class="eyebrow">{copy.boardCards[0].eyebrow}</span>
+              <strong>{copy.boardCards[0].title}</strong>
+              <p>{copy.boardCards[0].desc}</p>
             </div>
             <div class="board-card">
-              <span class="eyebrow">Calendar</span>
-              <strong>Lên lịch ngay trong plugin</strong>
-              <p>Giữ flow từ viết bài đến scheduled post liền mạch.</p>
+              <span class="eyebrow">{copy.boardCards[1].eyebrow}</span>
+              <strong>{copy.boardCards[1].title}</strong>
+              <p>{copy.boardCards[1].desc}</p>
             </div>
             <div class="board-card board-metric">
-              <span class="metric">2</span>
-              <p>ngôn ngữ vận hành tốt cho site Việt và site quốc tế</p>
+              <span class="metric">{copy.metrics[0].value}</span>
+              <p>{copy.metrics[0].desc}</p>
             </div>
             <div class="board-card board-metric accent">
-              <span class="metric">1</span>
-              <p>bảng điều khiển để quản lý site, key và quota</p>
+              <span class="metric">{copy.metrics[1].value}</span>
+              <p>{copy.metrics[1].desc}</p>
             </div>
           </div>
         </div>
@@ -85,10 +90,25 @@ import Footer from '../components/Footer.astro';
     </div>
   </section>
 
-  <Features />
-  <Pricing />
-  <Download />
-  <Footer />
+  <Features locale={locale} />
+  <Pricing locale={locale} />
+  <Download locale={locale} />
+  <section class="final-cta section">
+    <div class="container">
+      <div class="final-cta-shell">
+        <div>
+          <div class="section-kicker">{copy.heroBadge}</div>
+          <h2 class="final-cta-title">{copy.finalCta.title}</h2>
+          <p class="final-cta-desc">{copy.finalCta.desc}</p>
+        </div>
+        <div class="final-cta-actions">
+          <a href={localizePath(locale, '/login/')} class="btn btn-primary">{copy.finalCta.primary}</a>
+          <a href={localizePath(locale, '/#download')} class="btn btn-secondary">{copy.finalCta.secondary}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <Footer locale={locale} />
 </Layout>
 
 <style>
@@ -337,6 +357,57 @@ import Footer from '../components/Footer.astro';
     margin-bottom: 10px;
   }
 
+  .final-cta {
+    padding-top: 8px;
+  }
+
+  .final-cta-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 24px;
+    align-items: center;
+    padding: 36px 38px;
+    border-radius: 32px;
+    border: 1px solid rgb(21 33 27 / 0.08);
+    background: linear-gradient(135deg, rgb(21 33 27 / 0.98) 0%, rgb(15 118 110 / 0.94) 100%);
+    box-shadow: 0 24px 60px rgb(21 33 27 / 0.12);
+  }
+
+  .final-cta-shell .section-kicker {
+    color: rgb(246 242 232 / 0.92);
+    background: rgb(255 255 255 / 0.08);
+    border-color: rgb(255 255 255 / 0.12);
+    margin-bottom: 16px;
+  }
+
+  .final-cta-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.02;
+    color: #fffaf2;
+    margin-bottom: 12px;
+    max-width: 13ch;
+  }
+
+  .final-cta-desc {
+    max-width: 52ch;
+    color: rgb(246 242 232 / 0.78);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .final-cta-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .final-cta-actions .btn-secondary {
+    border-color: rgb(255 255 255 / 0.14);
+    background: rgb(255 255 255 / 0.08);
+    color: #fffaf2;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .hero-copy {
       animation-delay: 0.08s;
@@ -381,7 +452,7 @@ import Footer from '../components/Footer.astro';
     }
 
     .hero-copy {
-      padding: 28px;
+      padding: 24px;
     }
 
     .hero-title {
@@ -403,6 +474,20 @@ import Footer from '../components/Footer.astro';
 
     .board-card-main h3 {
       font-size: 26px;
+    }
+
+    .final-cta-shell {
+      grid-template-columns: 1fr;
+      padding: 28px;
+    }
+
+    .final-cta-actions {
+      justify-content: stretch;
+      flex-direction: column;
+    }
+
+    .final-cta-actions .btn {
+      width: 100%;
     }
   }
 </style>

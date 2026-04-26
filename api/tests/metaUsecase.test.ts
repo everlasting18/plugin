@@ -1,5 +1,5 @@
-import { ApiError } from "../src/lib/http.ts";
-import { parseMetaRequest } from "../src/usecases/meta.ts";
+import { ApiError } from "../src/utils/http.ts";
+import { parseMetaRequest } from "../src/modules/meta/input.ts";
 
 Deno.test("parseMetaRequest accepts title and content", () => {
   const result = parseMetaRequest({

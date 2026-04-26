@@ -16,6 +16,9 @@
 .htaccess
 wp-config.php
 wp-config-local.php
+.env
+.env.*
+*.zip
 error_log
 php_errorlog
 *.log
@@ -65,12 +68,14 @@ wp-content/plugins/contentai-plugin/package-lock.json
 
 # API-specific ignores
 api/.env
+api/.env.*
 api/.DS_Store
 api/*.log
 api/app.log
+api/src/app.log
+api/src/data/*.json
 api/licenses.json
 api/usage.json
-api/deno.lock
 api/node_modules/
 
 # API PB migrations - keep only schema files
@@ -88,4 +93,7 @@ frontend/node_modules/
 frontend/dist/
 frontend/.astro/
 frontend/.env
+frontend/.env.*
+frontend/dist*.zip
+frontend/public/*.zip
 frontend/package-lock.json

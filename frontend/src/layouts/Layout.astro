@@ -1,16 +1,20 @@
 ---
+import type { Locale } from '../i18n/config';
+
 interface Props {
   title?: string;
   description?: string;
+  locale?: Locale;
 }
 const {
   title = 'ContentAI - Viết bài AI cho WordPress',
   description = 'Plugin WordPress viết bài SEO chuyên nghiệp với AI. Hỗ trợ Auto Planner, 5 framework viết, tối ưu SEO và tạo meta description tự động.',
+  locale = 'vi',
 } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="vi">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -55,11 +59,11 @@ const {
     --paper-200: #efe4d4;
     --paper-300: #dbc9b2;
     --line: rgb(21 33 27 / 0.1);
-    --radius-sm: 14px;
-    --radius: 24px;
-    --radius-lg: 36px;
-    --shadow: 0 20px 60px rgb(21 33 27 / 0.08);
-    --shadow-lg: 0 30px 90px rgb(21 33 27 / 0.14);
+    --radius-sm: 12px;
+    --radius: 20px;
+    --radius-lg: 30px;
+    --shadow: 0 18px 44px rgb(21 33 27 / 0.07);
+    --shadow-lg: 0 26px 64px rgb(21 33 27 / 0.12);
   }
 
   html {
@@ -93,7 +97,7 @@ const {
   }
 
   .container {
-    max-width: 1220px;
+    max-width: 1160px;
     margin: 0 auto;
     padding: 0 28px;
   }
@@ -249,23 +253,24 @@ const {
   }
 
   .section {
-    padding: 110px 0;
+    padding: 96px 0;
   }
 
   .section-title {
-    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-size: clamp(2rem, 3.8vw, 3.2rem);
     line-height: 1;
     color: var(--ink-950);
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     text-align: center;
   }
 
   .section-desc {
-    max-width: 720px;
-    margin: 0 auto 48px;
+    max-width: 660px;
+    margin: 0 auto 40px;
     text-align: center;
-    font-size: 18px;
+    font-size: 17px;
     color: var(--ink-700);
+    line-height: 1.7;
   }
 
   .grid {
@@ -343,7 +348,7 @@ const {
     }
 
     .section {
-      padding: 84px 0;
+      padding: 76px 0;
     }
 
     .section-desc {

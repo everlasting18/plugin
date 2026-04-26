@@ -1,5 +1,5 @@
-import { ApiError } from "../src/lib/http.ts";
-import { parseRewriteRequest } from "../src/usecases/rewrite.ts";
+import { ApiError } from "../src/utils/http.ts";
+import { parseRewriteRequest } from "../src/modules/rewrite/input.ts";
 
 Deno.test("parseRewriteRequest defaults instruction to improve", () => {
   const result = parseRewriteRequest({

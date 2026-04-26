@@ -1,4 +1,6 @@
 import type PocketBase from "pocketbase";
+import { detectLocaleFromPathname, localizePath } from "../i18n/config.ts";
+import { getDictionary } from "../i18n/messages.ts";
 import { createPocketBaseClient, syncPocketBaseCookie } from "./pocketbase.ts";
 import type { RuntimeConfig } from "./runtime.ts";
 
@@ -63,6 +65,9 @@ function createEmptyState(message: string): HTMLDivElement {
 }
 
 export function initDashboard(config: RuntimeConfig): void {
+  const locale = detectLocaleFromPathname(window.location.pathname);
+  const pageCopy = getDictionary(locale).dashboardPage;
+  const uiCopy = getDictionary(locale).dashboardUi;
   const pb = createPocketBaseClient(config.pbUrl);
 
   const userStatusEl = document.getElementById("userStatus");
@@ -98,7 +103,7 @@ export function initDashboard(config: RuntimeConfig): void {
   let currentDomains: DomainRecord[] = [];
   let selectedDomainId: string | null = null;
 
-  usageMonth.textContent = new Date().toLocaleDateString("vi-VN", { month: "long", year: "numeric" });
+  usageMonth.textContent = new Date().toLocaleDateString(uiCopy.monthLocale, { month: "long", year: "numeric" });
 
   function getSelectedDomain(domains: DomainRecord[] = currentDomains): DomainRecord | null {
     return domains.find((item) => item.id === selectedDomainId) ||
@@ -109,8 +114,8 @@ export function initDashboard(config: RuntimeConfig): void {
 
   function resetUsageOverview(): void {
     totalUsageCount.textContent = "--";
-    usageLabel.textContent = "website đang chọn";
-    usageRemaining.textContent = "-- / -- còn lại";
+    usageLabel.textContent = pageCopy.usageDefaultLabel;
+    usageRemaining.textContent = pageCopy.usageDefaultRemaining;
     usageBarFill.style.width = "0%";
     upgradePrompt.style.display = "none";
   }
@@ -129,7 +134,7 @@ export function initDashboard(config: RuntimeConfig): void {
           isPro: false,
           licenseValid: false,
           expires: null,
-          message: "Không đồng bộ được trạng thái",
+          message: uiCopy.statusSyncFailed,
           usage: { count: 0, limit: 5, remaining: 5, available: false },
         };
       }
@@ -146,7 +151,7 @@ export function initDashboard(config: RuntimeConfig): void {
             count: Number(data.usage.count) || 0,
             limit: Number(data.usage.limit) || 5,
             remaining: Number(data.usage.remaining) || 0,
-            available: data.usage.allowed !== false,
+            available: true, // API phản hồi thành công — quota cạn ≠ không kết nối được
           }
           : null,
       };
@@ -156,22 +161,22 @@ export function initDashboard(config: RuntimeConfig): void {
         isPro: false,
         licenseValid: false,
         expires: null,
-        message: "Không đồng bộ được trạng thái",
+        message: uiCopy.statusSyncFailed,
         usage: { count: 0, limit: 5, remaining: 5, available: false },
       };
     }
   }
 
   async function deleteDomainRecord(id: string, domain: string): Promise<void> {
-    if (!confirm(`Xóa website "${domain}" khỏi tài khoản?`)) return;
+    if (!confirm(uiCopy.deleteConfirm.replace("{domain}", domain))) return;
 
     try {
       await pb.collection("user_domains").delete(id);
-      showMessage("Đã xóa website.", "success");
+      showMessage(uiCopy.deletedSuccess, "success");
       await loadDomains();
     } catch (err) {
       console.error("Failed to delete domain:", err);
-      showMessage("Không thể xóa website. Thử lại.", "error");
+      showMessage(uiCopy.deletedError, "error");
     }
   }
 
@@ -207,9 +212,9 @@ export function initDashboard(config: RuntimeConfig): void {
     title.textContent = item.domain;
     const subtitle = document.createElement("span");
     if (item.license_key && status?.licenseValid === false) {
-      subtitle.textContent = status.message || "License không hợp lệ";
+      subtitle.textContent = status.message || uiCopy.invalidLicense;
     } else {
-      subtitle.textContent = item.license_key || "Free tier";
+      subtitle.textContent = item.license_key || uiCopy.freeTier;
     }
     details.append(title, subtitle);
 
@@ -221,20 +226,24 @@ export function initDashboard(config: RuntimeConfig): void {
     const usage = document.createElement("span");
     usage.className = "domain-usage";
     if (status?.isPro) {
-      usage.textContent = "∞ bài (Pro)";
+      usage.textContent = uiCopy.unlimitedUsage;
     } else if (status?.usage?.available) {
-      usage.textContent = `Còn ${status.usage.remaining} / ${status.usage.limit} bài`;
+      usage.textContent = status.usage.remaining <= 0
+        ? uiCopy.quotaExhausted.replace("{limit}", String(status.usage.limit))
+        : uiCopy.quotaRemaining
+          .replace("{remaining}", String(status.usage.remaining))
+          .replace("{limit}", String(status.usage.limit));
     } else {
-      usage.textContent = "Chưa đồng bộ quota";
+      usage.textContent = uiCopy.quotaPending;
     }
 
     const badge = document.createElement("span");
     badge.className = `badge badge-${effectiveTier === "pro" ? "pro" : "free"}`;
-    badge.textContent = effectiveTier === "pro" ? "Pro" : "Free";
+    badge.textContent = effectiveTier === "pro" ? uiCopy.tierPro : uiCopy.tierFree;
 
     const deleteBtn = document.createElement("button");
     deleteBtn.className = "delete-btn";
-    deleteBtn.title = "Xóa domain";
+    deleteBtn.title = uiCopy.deleteWebsite;
     deleteBtn.innerHTML = `
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -254,7 +263,7 @@ export function initDashboard(config: RuntimeConfig): void {
     domainListEl.replaceChildren();
 
     if (currentDomains.length === 0) {
-      domainListEl.appendChild(createEmptyState("Chưa có website nào. Thêm website bên dưới để bắt đầu."));
+      domainListEl.appendChild(createEmptyState(uiCopy.emptyWebsites));
       tierBadge.style.display = "none";
       resetUsageOverview();
       return;
@@ -271,7 +280,7 @@ export function initDashboard(config: RuntimeConfig): void {
 
     const hasPro = currentDomains.some((item) => item._status?.isPro);
     tierBadge.style.display = "inline-flex";
-    tierBadge.textContent = hasPro ? "Pro" : "Free";
+    tierBadge.textContent = hasPro ? uiCopy.tierPro : uiCopy.tierFree;
     tierBadge.className = `badge badge-${hasPro ? "pro" : "free"}`;
   }
 
@@ -279,12 +288,12 @@ export function initDashboard(config: RuntimeConfig): void {
     if (pb.authStore.isValid) {
       syncAuthCookie(pb);
       const user = pb.authStore.record;
-      userStatusEl.textContent = user?.email || "Đã đăng nhập Google";
+      userStatusEl.textContent = user?.email || uiCopy.loggedInGoogle;
     } else {
-      userStatusEl.textContent = "Chưa đăng nhập — ";
+      userStatusEl.textContent = uiCopy.notLoggedInPrefix;
       const link = document.createElement("a");
-      link.href = "/login";
-      link.textContent = "Đăng nhập";
+      link.href = localizePath(locale, "/login/");
+      link.textContent = uiCopy.loginLink;
       link.style.color = "#6366f1";
       link.style.textDecoration = "underline";
       userStatusEl.appendChild(link);
@@ -295,7 +304,7 @@ export function initDashboard(config: RuntimeConfig): void {
     if (!pb.authStore.isValid) {
       currentDomains = [];
       selectedDomainId = null;
-      domainListEl.replaceChildren(createEmptyState("Vui lòng đăng nhập để quản lý website."));
+      domainListEl.replaceChildren(createEmptyState(uiCopy.loginToManage));
       tierBadge.style.display = "none";
       resetUsageOverview();
       return;
@@ -321,7 +330,7 @@ export function initDashboard(config: RuntimeConfig): void {
       console.error("Failed to load domains:", err);
       currentDomains = [];
       selectedDomainId = null;
-      domainListEl.replaceChildren(createEmptyState("Không thể tải danh sách website. Thử lại sau."));
+      domainListEl.replaceChildren(createEmptyState(uiCopy.loadSitesError));
       tierBadge.style.display = "none";
       resetUsageOverview();
     }
@@ -341,7 +350,7 @@ export function initDashboard(config: RuntimeConfig): void {
 
     if (status.isPro) {
       totalUsageCount.textContent = "∞";
-      usageRemaining.textContent = "Unlimited";
+      usageRemaining.textContent = uiCopy.usageUnlimited;
       usageBarFill.style.width = "0%";
       upgradePrompt.style.display = "none";
       return;
@@ -351,7 +360,7 @@ export function initDashboard(config: RuntimeConfig): void {
 
     if (!usage?.available) {
       totalUsageCount.textContent = "--";
-      usageRemaining.textContent = status.message || "Chưa đồng bộ quota";
+      usageRemaining.textContent = status.message || uiCopy.quotaPending;
       usageBarFill.style.width = "0%";
       upgradePrompt.style.display = "none";
       renderDomainList();
@@ -359,7 +368,7 @@ export function initDashboard(config: RuntimeConfig): void {
     }
 
     totalUsageCount.textContent = String(usage.count);
-    usageRemaining.textContent = `${usage.remaining} / ${usage.limit} còn lại`;
+    usageRemaining.textContent = `${usage.remaining} / ${usage.limit} ${uiCopy.selectedSiteSuffix}`;
     const pct = usage.limit > 0 ? (usage.count / usage.limit) * 100 : 0;
     usageBarFill.style.width = `${Math.min(100, pct)}%`;
     upgradePrompt.style.display = usage.remaining <= 0 ? "block" : "none";
@@ -379,17 +388,15 @@ export function initDashboard(config: RuntimeConfig): void {
     event.preventDefault();
 
     if (!pb.authStore.isValid) {
-      showMessage("Vui lòng đăng nhập trước.", "error");
+      showMessage(uiCopy.formLoginFirst, "error");
       return;
     }
 
     const domainInput = document.getElementById("newDomain") as HTMLInputElement | null;
-    const licenseInput = document.getElementById("newLicenseKey") as HTMLInputElement | null;
     const domain = domainInput?.value.trim() || "";
-    const licenseKey = licenseInput?.value.trim() || "";
 
     if (!domain) {
-      showMessage("Vui lòng nhập domain website.", "error");
+      showMessage(uiCopy.formEnterDomain, "error");
       return;
     }
 
@@ -397,17 +404,17 @@ export function initDashboard(config: RuntimeConfig): void {
     try {
       const url = new URL(domain);
       if (!url.protocol.startsWith("http")) {
-        showMessage("Domain phải có http:// hoặc https://", "error");
+        showMessage(uiCopy.formRequireHttp, "error");
         return;
       }
       normalizedDomain = normalizeDomain(domain);
     } catch {
-      showMessage("Domain không hợp lệ.", "error");
+      showMessage(uiCopy.formInvalidDomain, "error");
       return;
     }
 
     if (currentDomains.some((item) => item.domain === normalizedDomain)) {
-      showMessage("Website này đã có trong tài khoản.", "error");
+      showMessage(uiCopy.formDuplicateDomain, "error");
       return;
     }
 
@@ -416,62 +423,29 @@ export function initDashboard(config: RuntimeConfig): void {
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="spin">
         <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="white" stroke-width="2" stroke-linecap="round"/>
       </svg>
-      Đang xử lý...`;
+      ${uiCopy.formProcessing}`;
 
     try {
-      let tier: "free" | "pro" = "free";
-      let activatedKey = "";
-
-      if (licenseKey) {
-        const res = await fetch(`${config.apiUrl}/license/verify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: licenseKey, site_url: normalizedDomain }),
-        });
-        const data = await res.json();
-        if (!data.valid) {
-          showMessage(data.message || "License key không hợp lệ.", "error");
-          addDomainBtn.disabled = false;
-          addDomainBtn.innerHTML = `
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path d="M12 5v14M5 12h14" stroke="white" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            Thêm website`;
-          return;
-        }
-        tier = data.tier;
-        activatedKey = licenseKey;
-      }
-
       await pb.collection("user_domains").create({
         user: pb.authStore.record?.id,
         domain: normalizedDomain,
-        tier,
-        license_key: activatedKey,
+        tier: "free",
         is_active: currentDomains.length === 0,
       });
 
       if (domainInput) domainInput.value = "";
-      if (licenseInput) licenseInput.value = "";
-
-      showMessage(
-        tier === "pro"
-          ? `Kích hoạt Pro thành công! License: ${activatedKey}`
-          : "Đã thêm website Free thành công.",
-        "success",
-      );
-
+      showMessage(uiCopy.formAddedSuccess, "success");
       await loadDomains();
     } catch (err) {
       console.error("Failed to add domain:", err);
-      showMessage("Có lỗi xảy ra. Vui lòng thử lại.", "error");
+      showMessage(uiCopy.formGenericError, "error");
     } finally {
       addDomainBtn.disabled = false;
       addDomainBtn.innerHTML = `
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
           <path d="M12 5v14M5 12h14" stroke="white" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        Thêm website`;
+        ${pageCopy.addWebsiteButton}`;
     }
   });
 

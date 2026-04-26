@@ -12,11 +12,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-// Detect environment: local dev uses localhost API, production uses api.contentai.vn
+// API URL inject vào JS (browser calls) — PHP không bao giờ gọi API trực tiếp
 function contentai_get_api_url() {
     $site_url = home_url();
     $is_local = (strpos($site_url, 'localhost') !== false || strpos($site_url, '127.0.0.1') !== false);
-    return $is_local ? 'http://localhost:3000/api' : 'https://2ijcf5f4gz4hucy.591p.pocketbasecloud.com/api';
+    return $is_local ? 'http://localhost:3000/api' : 'https://ai.fitchy.shop/api';
 }
 
 define('CONTENTAI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -88,90 +88,9 @@ function contentai_build_posts_query_args($status, $after = '', $before = '', $a
     return $args;
 }
 
-function contentai_get_usage_info($site_url = '') {
-    $domain = $site_url ?: home_url();
-    $response = wp_remote_post(CONTENTAI_API_URL . '/license/usage', [
-        'body'    => json_encode(['domain' => $domain]),
-        'headers' => ['Content-Type' => 'application/json'],
-        'timeout' => 15,
-    ]);
-
-    if (is_wp_error($response)) {
-        return [
-            'count'     => 0,
-            'limit'     => CONTENTAI_FREE_LIMIT,
-            'remaining' => CONTENTAI_FREE_LIMIT,
-            'allowed'   => true,
-            'available' => false,
-            'message'   => $response->get_error_message(),
-        ];
-    }
-
-    $status_code = (int) wp_remote_retrieve_response_code($response);
-    $body = json_decode(wp_remote_retrieve_body($response), true);
-
-    if ($status_code < 200 || $status_code >= 300) {
-        return [
-            'count'     => 0,
-            'limit'     => CONTENTAI_FREE_LIMIT,
-            'remaining' => CONTENTAI_FREE_LIMIT,
-            'allowed'   => true,
-            'available' => false,
-            'message'   => is_array($body)
-                ? (string) ($body['message'] ?? 'Không đọc được quota từ API.')
-                : 'Không đọc được quota từ API.',
-        ];
-    }
-
-    if (!is_array($body)) {
-        return [
-            'count'     => 0,
-            'limit'     => CONTENTAI_FREE_LIMIT,
-            'remaining' => CONTENTAI_FREE_LIMIT,
-            'allowed'   => true,
-            'available' => false,
-            'message'   => 'Usage response không hợp lệ.',
-        ];
-    }
-
-    return [
-        'count'     => (int) ($body['count'] ?? 0),
-        'limit'     => (int) ($body['limit'] ?? CONTENTAI_FREE_LIMIT),
-        'remaining' => (int) ($body['remaining'] ?? CONTENTAI_FREE_LIMIT),
-        'allowed'   => (bool) ($body['allowed'] ?? true),
-        'available' => true,
-        'message'   => '',
-    ];
-}
-
 // ============================================================
 // LICENSE FUNCTIONS
 // ============================================================
-
-function contentai_verify_license($key, $site_url) {
-    $response = wp_remote_post(CONTENTAI_API_URL . '/license/verify', [
-        'body'    => json_encode(['key' => $key, 'site_url' => $site_url]),
-        'headers' => ['Content-Type' => 'application/json'],
-        'timeout' => 15,
-    ]);
-
-    if (is_wp_error($response)) {
-        return [
-            'valid'  => false,
-            'tier'   => 'free',
-            'expires' => null,
-            'message' => 'Không thể kết nối license server.',
-        ];
-    }
-
-    $body = json_decode(wp_remote_retrieve_body($response), true);
-    return $body ?: [
-        'valid'   => false,
-        'tier'    => 'free',
-        'expires' => null,
-        'message' => 'License response không hợp lệ.',
-    ];
-}
 
 function contentai_check_license_status() {
     $key = get_option('contentai_license_key', '');
@@ -179,24 +98,13 @@ function contentai_check_license_status() {
         return ['tier' => 'free', 'valid' => false, 'expires' => null, 'message' => ''];
     }
 
-    $site_url   = home_url();
-    $last_check = (int) get_option('contentai_license_last_check', 0);
-    $now       = time();
-
-    // Re-verify every 24 hours
-    if ($now - $last_check < 86400) {
-        return [
-            'tier'    => get_option('contentai_license_tier', 'free'),
-            'valid'   => get_option('contentai_license_status', '') === 'active',
-            'expires' => get_option('contentai_license_expires', null),
-            'message' => '',
-        ];
-    }
-
-    // Time to re-verify
-    $result = contentai_verify_license($key, $site_url);
-    contentai_save_license_result($key, $result);
-    return $result;
+    // Chỉ đọc từ WP options — re-verify do JS đảm nhiệm
+    return [
+        'tier'    => get_option('contentai_license_tier', 'free'),
+        'valid'   => get_option('contentai_license_status', '') === 'active',
+        'expires' => get_option('contentai_license_expires', null),
+        'message' => '',
+    ];
 }
 
 function contentai_save_license_result($key, $result) {
@@ -250,19 +158,6 @@ function contentai_prepare_schedule_dates_from_local($date_local) {
         'post_date' => $local->format('Y-m-d H:i:s'),
         'post_date_gmt' => $utc->format('Y-m-d H:i:s'),
     ];
-}
-
-function contentai_generate_jwt($user_id) {
-    $secret = defined('CONTENTAI_JWT_SECRET') ? CONTENTAI_JWT_SECRET : 'change-this-secret';
-    $payload = [
-        'user_id' => $user_id,
-        'site'    => home_url(),
-        'exp'     => time() + 3600,
-    ];
-    $header = base64_encode(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
-    $payload_encoded = base64_encode(json_encode($payload));
-    $signature = base64_encode(hash_hmac('sha256', "$header.$payload_encoded", $secret, true));
-    return "$header.$payload_encoded.$signature";
 }
 
 // ============================================================
@@ -462,6 +357,39 @@ add_action('wp_ajax_contentai_api', function () {
     }
 });
 
+// AJAX: Save license result từ JS browser
+add_action('wp_ajax_contentai_save_license', function () {
+    if (!check_ajax_referer('contentai_license_action', 'nonce', false)) {
+        wp_send_json_error('Invalid nonce', 403);
+    }
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Forbidden', 403);
+    }
+
+    $key     = sanitize_text_field($_POST['key'] ?? '');
+    $valid   = !empty($_POST['valid']) && $_POST['valid'] === '1';
+    $tier    = sanitize_key($_POST['tier'] ?? 'free');
+    $expires = sanitize_text_field($_POST['expires'] ?? '');
+    $message = sanitize_text_field($_POST['message'] ?? '');
+
+    if (empty($key)) {
+        delete_option('contentai_license_key');
+        delete_option('contentai_license_tier');
+        delete_option('contentai_license_status');
+        delete_option('contentai_license_expires');
+        delete_option('contentai_license_last_check');
+    } else {
+        contentai_save_license_result($key, [
+            'valid'   => $valid,
+            'tier'    => $tier,
+            'expires' => $expires !== '' ? (int)$expires : null,
+            'message' => $message,
+        ]);
+    }
+
+    wp_send_json_success();
+});
+
 // AJAX: /admin-ajax.php?action=contentai_schedule
 add_action('wp_ajax_contentai_schedule', function () {
     check_ajax_referer('wp_rest');
@@ -545,22 +473,21 @@ add_action('admin_init', function () {
 });
 
 function contentai_dashboard_page() {
-    $usage    = contentai_get_usage_info(home_url());
-    $used     = $usage['count'];
-    $limit    = $usage['limit'];
-    $license  = contentai_check_license_status();
-    $is_pro   = ($license['tier'] ?? 'free') === 'pro' && ($license['valid'] ?? false);
-    $usage_available = !empty($usage['available']);
+    $license = contentai_check_license_status();
+    $is_pro  = ($license['tier'] ?? 'free') === 'pro' && ($license['valid'] ?? false);
+    $tier_label = $is_pro ? 'Pro' : 'Free';
+    $tier_color = $is_pro ? '#9333ea' : '#16a34a';
+    $free_limit = CONTENTAI_FREE_LIMIT;
     ?>
     <div class="wrap">
         <h1>ContentAI — Dashboard</h1>
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:20px; max-width:800px;">
             <div style="background:#fff; border:1px solid #e0e0e0; border-radius:8px; padding:20px;">
-                <div style="font-size:28px; font-weight:700; color:#2563eb;"><?php echo esc_html($usage_available ? "{$used}/{$limit}" : '--'); ?></div>
-                <div style="font-size:13px; color:#888; margin-top:4px;"><?php echo esc_html($usage_available ? 'Bài đã dùng tháng này' : 'Chưa đọc được quota từ API'); ?></div>
+                <div id="cai-usage-count" style="font-size:28px; font-weight:700; color:#2563eb;">--</div>
+                <div id="cai-usage-label" style="font-size:13px; color:#888; margin-top:4px;">Đang tải...</div>
             </div>
             <div style="background:#fff; border:1px solid #e0e0e0; border-radius:8px; padding:20px;">
-                <div style="font-size:28px; font-weight:700; color:<?php echo $is_pro ? '#9333ea' : '#16a34a'; ?>;"><?php echo $is_pro ? 'Pro' : 'Free'; ?></div>
+                <div style="font-size:28px; font-weight:700; color:<?php echo esc_attr($tier_color); ?>"><?php echo esc_html($tier_label); ?></div>
                 <div style="font-size:13px; color:#888; margin-top:4px;">Gói hiện tại</div>
             </div>
             <div style="background:#fff; border:1px solid #e0e0e0; border-radius:8px; padding:20px;">
@@ -570,13 +497,8 @@ function contentai_dashboard_page() {
         </div>
         <?php if (!$is_pro): ?>
         <div style="margin-top:20px; padding:16px; background:#fff7ed; border:1px solid #fed7aa; border-radius:8px; max-width:800px;">
-            <strong>Bạn đang dùng gói Free</strong> — <?php echo esc_html($limit); ?> bài/tháng.
+            <strong>Bạn đang dùng gói Free</strong> — <?php echo esc_html($free_limit); ?> bài/tháng.
             <a href="<?php echo admin_url('admin.php?page=contentai-settings'); ?>">Nâng cấp Pro</a> để không giới hạn.
-        </div>
-        <?php endif; ?>
-        <?php if (!$usage_available): ?>
-        <div style="margin-top:12px; padding:12px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; max-width:800px;">
-            Không đồng bộ được usage từ API. Dashboard có thể hiển thị lệch quota cho đến khi backend hoạt động lại.
         </div>
         <?php endif; ?>
         <div style="margin-top:24px;">
@@ -585,6 +507,24 @@ function contentai_dashboard_page() {
             <a href="<?php echo admin_url('post-new.php'); ?>" class="button button-primary button-hero">Viết bài mới với AI</a>
         </div>
     </div>
+    <script>
+    (function() {
+        fetch(<?php echo json_encode(CONTENTAI_API_URL . '/license/usage'); ?>, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ domain: <?php echo json_encode(home_url()); ?> })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            document.getElementById('cai-usage-count').textContent = data.count + '/' + data.limit;
+            document.getElementById('cai-usage-label').textContent = 'Bài đã dùng tháng này';
+        })
+        .catch(function() {
+            document.getElementById('cai-usage-count').textContent = '--';
+            document.getElementById('cai-usage-label').textContent = 'Không kết nối được API';
+        });
+    })();
+    </script>
     <?php
 }
 
@@ -627,70 +567,27 @@ function contentai_settings_page() {
     $license = contentai_check_license_status();
     $is_pro  = ($license['tier'] ?? 'free') === 'pro' && ($license['valid'] ?? false);
     $key     = get_option('contentai_license_key', '');
-    $error   = isset($_GET['license_error']) ? urldecode($_GET['license_error']) : '';
-    $success = isset($_GET['license_success']) ? true : false;
-
-    // Handle form submission
-    if (isset($_POST['contentai_license_nonce']) && wp_verify_nonce($_POST['contentai_license_nonce'], 'contentai_license_action')) {
-        $new_key = sanitize_text_field($_POST['contentai_license_key'] ?? '');
-        if (!empty($new_key)) {
-            $result = contentai_verify_license($new_key, home_url());
-            contentai_save_license_result($new_key, $result);
-            // Refresh values after save
-            $key = get_option('contentai_license_key', '');
-            $license = contentai_check_license_status();
-            $is_pro = ($license['tier'] ?? 'free') === 'pro' && ($license['valid'] ?? false);
-            if ($result['valid']) {
-                $success = true;
-                $error = '';
-            } else {
-                $success = false;
-                $error = $result['message'] ?: 'License key không hợp lệ.';
-            }
-        } else {
-            // Clear license
-            delete_option('contentai_license_key');
-            delete_option('contentai_license_tier');
-            delete_option('contentai_license_status');
-            delete_option('contentai_license_expires');
-            delete_option('contentai_license_last_check');
-            $key = '';
-            $is_pro = false;
-            $success = false;
-            $error = '';
-        }
-    }
-
-    $redirect_url = admin_url('admin.php?page=contentai-settings');
-    if ($success) {
-        echo '<script>window.location.href = ' . json_encode($redirect_url . '&license_success=1') . ';</script>';
-        echo '<div class="notice notice-success"><p>License key đã được kích hoạt thành công! Trang sẽ được tải lại...</p></div>';
-    }
+    $success = isset($_GET['license_success']);
     ?>
     <div class="wrap">
         <h1>Cài đặt ContentAI</h1>
-
-        <?php if ($error): ?>
-            <div class="notice notice-error"><p><?php echo esc_html($error); ?></p></div>
-        <?php endif; ?>
-        <?php if ($success && !isset($_GET['license_success'])): ?>
-            <div class="notice notice-success"><p>License key đã được kích hoạt thành công!</p></div>
+        <div id="cai-notice" style="display:none; margin:12px 0;"></div>
+        <?php if ($success): ?>
+            <div class="notice notice-success is-dismissible"><p>License key đã được kích hoạt thành công!</p></div>
         <?php endif; ?>
 
-        <form method="post" action="<?php echo esc_url($redirect_url); ?>" style="max-width:600px; margin-top:20px;">
-            <?php wp_nonce_field('contentai_license_action', 'contentai_license_nonce'); ?>
+        <div style="max-width:600px; margin-top:20px;">
             <h2>License Key</h2>
             <table class="form-table">
                 <tr>
                     <th scope="row">Trạng thái</th>
                     <td>
-                        <?php if ($is_pro): ?>
-                            <span style="background:#16a34a; color:#fff; padding:3px 12px; border-radius:12px; font-weight:600;">Pro</span>
-                            <?php if (!empty($license['expires'])): ?>
-                                <span style="color:#888; font-size:12px;"> — Hết hạn: <?php echo esc_html(date('d/m/Y', (int)$license['expires'] / 1000)); ?></span>
-                            <?php endif; ?>
-                        <?php else: ?>
-                            <span style="background:#e0e0e0; color:#555; padding:3px 12px; border-radius:12px; font-weight:600;">Free</span>
+                        <span id="cai-tier-badge" style="background:<?php echo $is_pro ? '#16a34a' : '#e0e0e0'; ?>; color:<?php echo $is_pro ? '#fff' : '#555'; ?>; padding:3px 12px; border-radius:12px; font-weight:600;">
+                            <?php echo $is_pro ? 'Pro' : 'Free'; ?>
+                        </span>
+                        <?php if ($is_pro && !empty($license['expires'])): ?>
+                            <span style="color:#888; font-size:12px;"> — Hết hạn: <?php echo esc_html(date('d/m/Y', (int)$license['expires'] / 1000)); ?></span>
+                        <?php elseif (!$is_pro): ?>
                             <span style="color:#888; font-size:12px;"> — <?php echo CONTENTAI_FREE_LIMIT; ?> bài/tháng</span>
                         <?php endif; ?>
                     </td>
@@ -702,20 +599,97 @@ function contentai_settings_page() {
                             <code style="font-size:11px; background:#f0f0f0; padding:4px 8px; border-radius:4px; display:block; margin-bottom:8px;"><?php echo esc_html($key); ?></code>
                             <p class="description" style="margin-bottom:8px;">Đã đăng ký. Key sẽ tự động xác minh lại mỗi 24h.</p>
                         <?php endif; ?>
-                        <input type="text" name="contentai_license_key" class="regular-text" value="<?php echo esc_attr($key); ?>" placeholder="Nhập license key (VD: DEMO-PRO-XXXX)" style="max-width:400px;" />
-                        <p class="description">Nhận license key tại <a href="https://contentai.vn" target="_blank">contentai.vn</a></p>
+                        <input type="text" id="cai-license-input" class="regular-text" value="<?php echo esc_attr($key); ?>" placeholder="Nhập license key" style="max-width:400px;" />
+                        <p class="description">Nhận license key tại <a href="https://ai.fitchy.shop" target="_blank">ai.fitchy.shop</a></p>
                     </td>
                 </tr>
             </table>
             <p class="submit">
-                <button type="submit" class="button button-primary">Kích hoạt / Cập nhật License</button>
+                <button id="cai-activate-btn" class="button button-primary">Kích hoạt / Cập nhật License</button>
                 <?php if (!empty($key)): ?>
-                    <span style="margin-left:8px; color:#666; font-size:12px; vertical-align:middle;">hoặc</span>
-                    <button type="submit" name="contentai_license_key" value="" class="button" style="margin-left:4px;" onclick="return confirm('Bạn có chắc muốn xóa license key?');">Xóa License</button>
+                    <button id="cai-clear-btn" class="button" style="margin-left:8px;">Xóa License</button>
                 <?php endif; ?>
             </p>
-        </form>
+        </div>
     </div>
+    <script>
+    (function() {
+        var apiUrl  = <?php echo json_encode(CONTENTAI_API_URL); ?>;
+        var siteUrl = <?php echo json_encode(home_url()); ?>;
+        var ajaxUrl = <?php echo json_encode(admin_url('admin-ajax.php')); ?>;
+        var nonce   = <?php echo json_encode(wp_create_nonce('contentai_license_action')); ?>;
+
+        function showNotice(msg, type) {
+            var el = document.getElementById('cai-notice');
+            el.style.display = 'block';
+            el.className = 'notice notice-' + type + ' is-dismissible';
+            el.textContent = msg;
+        }
+
+        var activateBtn = document.getElementById('cai-activate-btn');
+        if (activateBtn) {
+            activateBtn.addEventListener('click', function() {
+                var key = document.getElementById('cai-license-input').value.trim();
+                if (!key) { showNotice('Vui lòng nhập license key.', 'error'); return; }
+
+                activateBtn.disabled = true;
+                activateBtn.textContent = 'Đang xác minh...';
+
+                fetch(apiUrl + '/license/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: key, site_url: siteUrl })
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(result) {
+                    // Save result to WordPress options via AJAX
+                    var form = new FormData();
+                    form.append('action', 'contentai_save_license');
+                    form.append('nonce', nonce);
+                    form.append('key', key);
+                    form.append('valid', result.valid ? '1' : '0');
+                    form.append('tier', result.tier || 'free');
+                    form.append('expires', result.expires || '');
+                    form.append('message', result.message || '');
+                    return fetch(ajaxUrl, { method: 'POST', body: form })
+                        .then(function() { return result; });
+                })
+                .then(function(result) {
+                    if (result.valid) {
+                        showNotice('Kích hoạt thành công! Gói: ' + result.tier, 'success');
+                        setTimeout(function() { location.reload(); }, 1000);
+                    } else {
+                        showNotice(result.message || 'License key không hợp lệ.', 'error');
+                        activateBtn.disabled = false;
+                        activateBtn.textContent = 'Kích hoạt / Cập nhật License';
+                    }
+                })
+                .catch(function() {
+                    showNotice('Không kết nối được API. Vui lòng thử lại.', 'error');
+                    activateBtn.disabled = false;
+                    activateBtn.textContent = 'Kích hoạt / Cập nhật License';
+                });
+            });
+        }
+
+        var clearBtn = document.getElementById('cai-clear-btn');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function() {
+                if (!confirm('Bạn có chắc muốn xóa license key?')) return;
+                var form = new FormData();
+                form.append('action', 'contentai_save_license');
+                form.append('nonce', nonce);
+                form.append('key', '');
+                form.append('valid', '0');
+                form.append('tier', 'free');
+                form.append('expires', '');
+                form.append('message', '');
+                fetch(ajaxUrl, { method: 'POST', body: form })
+                    .then(function() { location.reload(); });
+            });
+        }
+    })();
+    </script>
     <?php
 }
 
@@ -771,21 +745,18 @@ add_action('enqueue_block_editor_assets', function () {
     wp_enqueue_style('contentai-editor-inline');
     wp_add_inline_style('contentai-editor-inline', contentai_get_layout_css());
 
-    // Inject data cho React (window.contentaiData)
-    $user_id  = get_current_user_id();
-    $token    = contentai_generate_jwt($user_id);
-    $license  = contentai_check_license_status();
-    $usage    = contentai_get_usage_info(home_url());
+    // Inject data cho React (window.contentaiData) — chỉ dùng cached options, không gọi API
+    $user_id = get_current_user_id();
+    $license = contentai_check_license_status();
     $is_pro  = ($license['tier'] ?? 'free') === 'pro' && ($license['valid'] ?? false);
 
     wp_localize_script('contentai-editor', 'contentaiData', [
         'apiUrl'      => CONTENTAI_API_URL,
-        'token'       => $token,
         'userId'      => $user_id,
-        'usedCount'   => $usage['count'],
-        'freeLimit'   => $usage['limit'],
-        'usageAvailable' => !empty($usage['available']),
-        'usageMessage' => $usage['message'] ?? '',
+        'usedCount'   => 0,
+        'freeLimit'   => CONTENTAI_FREE_LIMIT,
+        'usageAvailable' => true,
+        'usageMessage' => '',
         'isPro'       => $is_pro,
         'siteUrl'     => home_url(),
         'licenseTier' => $license['tier'] ?? 'free',

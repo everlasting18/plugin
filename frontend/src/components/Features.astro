@@ -1,13 +1,20 @@
 ---
+import type { Locale } from '../i18n/config';
+import { getDictionary } from '../i18n/messages';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).features;
 ---
 
 <section id="features" class="section features-section">
   <div class="container">
-    <div class="section-kicker">Tại sao đội content dùng ContentAI</div>
-    <h2 class="section-title">Một stack viết bài gọn nhưng đủ lực cho website chạy thật.</h2>
-    <p class="section-desc">
-      Từ nghiên cứu, viết bài, meta SEO đến lịch đăng, mọi bước đều nằm trong một flow thống nhất thay vì nhiều tool chắp vá.
-    </p>
+    <div class="section-kicker">{copy.kicker}</div>
+    <h2 class="section-title">{copy.title}</h2>
+    <p class="section-desc">{copy.desc}</p>
 
     <div class="grid grid-3">
       <div class="feature-card">
@@ -16,8 +23,8 @@
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </div>
-        <h3>Auto Planner + 5 framework</h3>
-        <p>Tự chọn khung phù hợp theo intent hoặc ép writer theo AIDA, PAS, E-E-A-T, How-to và Adaptive Hybrid khi bạn cần kiểm soát cấu trúc.</p>
+        <h3>{copy.items[0].title}</h3>
+        <p>{copy.items[0].desc}</p>
       </div>
 
       <div class="feature-card">
@@ -26,8 +33,8 @@
             <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           </svg>
         </div>
-        <h3>Tối ưu SEO tự động</h3>
-        <p>Tạo meta title, meta description chuẩn SEO. Bài viết được tối ưu với từ khóa, cấu trúc heading logic.</p>
+        <h3>{copy.items[1].title}</h3>
+        <p>{copy.items[1].desc}</p>
       </div>
 
       <div class="feature-card">
@@ -36,8 +43,8 @@
             <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </div>
-        <h3>Viết nhanh trong giây</h3>
-        <p>Tạo bài viết 1000+ từ chỉ trong vài giây. Viết lại đoạn văn với 5 tone giọng khác nhau.</p>
+        <h3>{copy.items[2].title}</h3>
+        <p>{copy.items[2].desc}</p>
       </div>
 
       <div class="feature-card">
@@ -46,8 +53,8 @@
             <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           </svg>
         </div>
-        <h3>Tiếng Việt và English</h3>
-        <p>Hỗ trợ cả tiếng Việt lẫn English, phù hợp cho site nội địa lẫn content phục vụ thị trường quốc tế.</p>
+        <h3>{copy.items[3].title}</h3>
+        <p>{copy.items[3].desc}</p>
       </div>
 
       <div class="feature-card">
@@ -56,8 +63,8 @@
             <path d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           </svg>
         </div>
-        <h3>Tích hợp Gutenberg</h3>
-        <p>Plugin tích hợp trực tiếp vào trình soạn thảo Gutenberg của WordPress. Không cần chuyển tab hay copy-paste.</p>
+        <h3>{copy.items[4].title}</h3>
+        <p>{copy.items[4].desc}</p>
       </div>
 
       <div class="feature-card">
@@ -66,8 +73,8 @@
             <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           </svg>
         </div>
-        <h3>Lên lịch bài viết</h3>
-        <p>Tạo và lên lịch đăng bài tự động với calendar view trực quan. Quản lý content calendar dễ dàng.</p>
+        <h3>{copy.items[5].title}</h3>
+        <p>{copy.items[5].desc}</p>
       </div>
     </div>
   </div>
@@ -97,25 +104,25 @@
   }
 
   .feature-card {
-    padding: 28px;
-    border-radius: 28px;
+    padding: 24px;
+    border-radius: 22px;
     border: 1px solid rgb(21 33 27 / 0.08);
-    background: rgb(255 255 255 / 0.72);
+    background: rgb(255 255 255 / 0.78);
     backdrop-filter: blur(14px);
     text-align: left;
-    transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+    transition: box-shadow 0.2s, border-color 0.2s, background 0.2s;
   }
 
   .feature-card:hover {
-    box-shadow: var(--shadow-lg);
-    border-color: rgb(15 118 110 / 0.2);
-    transform: translateY(-4px);
+    box-shadow: 0 20px 48px rgb(21 33 27 / 0.08);
+    border-color: rgb(15 118 110 / 0.16);
+    background: rgb(255 255 255 / 0.92);
   }
 
   .feature-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 18px;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -143,14 +150,14 @@
   }
 
   .feature-card h3 {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
     color: var(--ink-950);
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .feature-card p {
-    font-size: 15px;
+    font-size: 14px;
     color: var(--ink-700);
     line-height: 1.6;
   }

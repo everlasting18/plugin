@@ -1,10 +1,10 @@
 import {
   logGenerateRequest,
-  parseGenerateInput,
   validateGenerateRequest,
-} from "../src/usecases/generate.ts";
-import type { AuthContext } from "../src/lib/licenseTypes.ts";
-import { ApiError } from "../src/lib/http.ts";
+} from "../src/modules/generate/service.ts";
+import { parseGenerateInput } from "../src/modules/generate/input.ts";
+import type { AuthContext } from "../src/types/license.ts";
+import { ApiError } from "../src/utils/http.ts";
 
 function createAuth(overrides: Partial<AuthContext> = {}): AuthContext {
   return {

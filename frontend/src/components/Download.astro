@@ -1,13 +1,20 @@
 ---
+import type { Locale } from '../i18n/config';
+import { getDictionary } from '../i18n/messages';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).download;
 ---
 
 <section id="download" class="section">
   <div class="container">
-    <div class="section-kicker">Download</div>
-    <h2 class="section-title">Tải plugin, cài trong vài phút và viết ngay trong Gutenberg.</h2>
-    <p class="section-desc">
-      Không cần dashboard phức tạp. Chỉ cần đăng nhập, tải file zip, gắn website và bắt đầu chạy quota free hoặc key Pro.
-    </p>
+    <div class="section-kicker">{copy.kicker}</div>
+    <h2 class="section-title">{copy.title}</h2>
+    <p class="section-desc">{copy.desc}</p>
 
     <div class="download-card">
       <div class="download-info">
@@ -17,12 +24,12 @@
           </svg>
         </div>
         <div>
-          <h3>Plugin ContentAI</h3>
-          <p>Phiên bản mới nhất · WordPress 6.0+ · PHP 7.4+</p>
+          <h3>{copy.pluginName}</h3>
+          <p>{copy.pluginMeta}</p>
           <div class="download-meta">
-            <span class="badge badge-free">Miễn phí để bắt đầu</span>
+            <span class="badge badge-free">{copy.freeBadge}</span>
             <span class="download-sep">·</span>
-            <span class="download-copy">5 phút cài đặt</span>
+            <span class="download-copy">{copy.installTime}</span>
           </div>
         </div>
       </div>
@@ -30,39 +37,39 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
           <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        Tải plugin miễn phí
+        {copy.cta}
       </a>
     </div>
 
     <div class="install-steps">
-      <h3>Hướng dẫn cài đặt</h3>
+      <h3>{copy.stepsTitle}</h3>
       <div class="steps">
         <div class="step">
           <div class="step-number">1</div>
           <div class="step-content">
-            <h4>Tải plugin</h4>
-            <p>Đăng nhập Google và tải file plugin về máy.</p>
+            <h4>{copy.steps[0].title}</h4>
+            <p>{copy.steps[0].desc}</p>
           </div>
         </div>
         <div class="step">
           <div class="step-number">2</div>
           <div class="step-content">
-            <h4>Upload lên WordPress</h4>
-            <p>Vào Plugins → Add New → Upload Plugin rồi chọn file zip.</p>
+            <h4>{copy.steps[1].title}</h4>
+            <p>{copy.steps[1].desc}</p>
           </div>
         </div>
         <div class="step">
           <div class="step-number">3</div>
           <div class="step-content">
-            <h4>Kích hoạt</h4>
-            <p>Activate plugin và nhập domain hoặc license key từ tài khoản của bạn.</p>
+            <h4>{copy.steps[2].title}</h4>
+            <p>{copy.steps[2].desc}</p>
           </div>
         </div>
         <div class="step">
           <div class="step-number">4</div>
           <div class="step-content">
-            <h4>Bắt đầu viết</h4>
-            <p>Mở bài viết bất kỳ, panel ContentAI sẽ xuất hiện trong Gutenberg.</p>
+            <h4>{copy.steps[3].title}</h4>
+            <p>{copy.steps[3].desc}</p>
           </div>
         </div>
       </div>
@@ -96,10 +103,10 @@
     background: linear-gradient(135deg, rgb(21 33 27 / 0.96) 0%, rgb(15 118 110 / 0.92) 100%);
     color: #fff8ef;
     border: 1px solid rgb(21 33 27 / 0.08);
-    border-radius: 32px;
-    padding: 36px;
+    border-radius: 24px;
+    padding: 30px 32px;
     max-width: 860px;
-    margin: 0 auto 64px;
+    margin: 0 auto 52px;
     gap: 24px;
     flex-wrap: wrap;
     box-shadow: var(--shadow-lg);
@@ -113,10 +120,10 @@
   }
 
   .download-icon {
-    width: 64px;
-    height: 64px;
+    width: 58px;
+    height: 58px;
     background: rgb(255 255 255 / 0.88);
-    border-radius: 20px;
+    border-radius: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -124,7 +131,7 @@
   }
 
   .download-info h3 {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
     color: #fff8ef;
     margin-bottom: 4px;
@@ -154,33 +161,33 @@
   }
 
   .install-steps h3 {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
     text-align: center;
-    margin-bottom: 32px;
+    margin-bottom: 24px;
   }
 
   .steps {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: 14px;
   }
 
   .step {
     display: flex;
     align-items: stretch;
     gap: 16px;
-    padding: 22px;
-    background: rgb(255 255 255 / 0.74);
-    border-radius: 24px;
+    padding: 20px;
+    background: rgb(255 255 255 / 0.78);
+    border-radius: 20px;
     border: 1px solid rgb(21 33 27 / 0.08);
     box-shadow: var(--shadow);
     text-align: left;
   }
 
   .step-number {
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    height: 38px;
     background: var(--accent-soft);
     color: #8c4f21;
     border-radius: 14px;
@@ -193,15 +200,16 @@
   }
 
   .step-content h4 {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--ink-950);
     margin-bottom: 4px;
   }
 
   .step-content p {
-    font-size: 14px;
+    font-size: 13px;
     color: var(--ink-700);
+    line-height: 1.6;
   }
 
   @media (max-width: 720px) {

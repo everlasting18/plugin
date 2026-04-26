@@ -8,6 +8,7 @@
     "hono": "npm:hono@^4.6.0",
     "hono/cors": "npm:hono@^4.6.0/cors",
     "openai": "npm:openai@^4.52.0",
+    "pocketbase": "npm:pocketbase@^0.26.8",
     "dotenv/load.ts": "https://deno.land/std@0.224.0/dotenv/load.ts"
   },
   "compilerOptions": {

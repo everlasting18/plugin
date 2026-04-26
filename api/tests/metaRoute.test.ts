@@ -1,4 +1,4 @@
-import metaApp from "../src/routes/meta.ts";
+import metaApp from "../src/modules/meta/controller.ts";
 import { createTestApp } from "./testApp.ts";
 
 Deno.test("meta route rejects missing title before calling AI", async () => {

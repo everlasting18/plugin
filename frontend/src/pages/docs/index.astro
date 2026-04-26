@@ -1,29 +1,34 @@
 ---
+import type { Locale } from '../../i18n/config';
+import { localizePath } from '../../i18n/config';
+import { getDictionary } from '../../i18n/messages';
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).docs;
 ---
 
-<Layout title="Tài liệu sử dụng - ContentAI" description="Hướng dẫn sử dụng ContentAI cho người dùng WordPress: đăng nhập, thêm website, cài plugin, generate, rewrite và schedule bài viết.">
-  <Header />
+<Layout title={copy.title} description={copy.description} locale={locale}>
+  <Header locale={locale} />
 
   <section class="docs-hero">
     <div class="container">
       <div class="docs-hero-card">
-        <div class="docs-kicker">User Docs</div>
-        <h1>Bắt đầu dùng ContentAI trên WordPress từ lúc đăng nhập đến lúc xuất bản.</h1>
-        <p>
-          Đây là tài liệu dành cho người dùng cuối. Bạn sẽ đi qua đầy đủ các bước: thêm website,
-          cài plugin, generate bài viết, rewrite trong Gutenberg và lên lịch nội dung.
-        </p>
+        <div class="docs-kicker">{copy.heroKicker}</div>
+        <h1>{copy.heroTitle}</h1>
+        <p>{copy.heroDesc}</p>
         <div class="docs-feature-strip">
-          <span>Generate bài viết</span>
-          <span>Rewrite trong Gutenberg</span>
-          <span>Calendar và schedule</span>
+          {copy.heroTags.map((tag) => <span>{tag}</span>)}
         </div>
         <div class="docs-hero-actions">
-          <a href="#quickstart" class="btn btn-primary">Bắt đầu nhanh</a>
-          <a href="/plugin.zip" class="btn btn-secondary" download>Tải plugin zip</a>
+          <a href="#quickstart" class="btn btn-primary">{copy.quickstartCta}</a>
+          <a href="/plugin.zip" class="btn btn-secondary" download>{copy.downloadCta}</a>
         </div>
       </div>
     </div>
@@ -33,231 +38,192 @@ import Footer from '../../components/Footer.astro';
     <div class="container docs-grid">
       <aside class="docs-sidebar">
         <div class="docs-nav-card">
-          <div class="docs-nav-title">Mục lục</div>
+          <div class="docs-nav-title">{copy.navTitle}</div>
           <nav class="docs-nav">
-            <a href="#quickstart" data-doc-link="quickstart">Bắt đầu nhanh</a>
-            <a href="#login" data-doc-link="login">Đăng nhập</a>
-            <a href="#dashboard" data-doc-link="dashboard">Dashboard</a>
-            <a href="#add-site" data-doc-link="add-site">Thêm website</a>
-            <a href="#install-plugin" data-doc-link="install-plugin">Cài plugin</a>
-            <a href="#generate" data-doc-link="generate">Tạo bài viết</a>
-            <a href="#rewrite" data-doc-link="rewrite">Rewrite</a>
-            <a href="#calendar" data-doc-link="calendar">Calendar</a>
-            <a href="#free-vs-pro" data-doc-link="free-vs-pro">Free và Pro</a>
-            <a href="#troubleshooting" data-doc-link="troubleshooting">Lỗi thường gặp</a>
+            {copy.nav.map((item) => (
+              <a href={`#${item.id}`} data-doc-link={item.id}>{item.label}</a>
+            ))}
           </nav>
         </div>
       </aside>
 
       <main class="docs-content">
         <section id="quickstart" class="docs-section">
-          <div class="section-kicker">Quickstart</div>
-          <h2>Bắt đầu trong 7 bước</h2>
+          <div class="section-kicker">{copy.quickstart.kicker}</div>
+          <h2>{copy.quickstart.title}</h2>
           <div class="step-grid">
             <article class="doc-step">
               <span>1</span>
               <div>
-                <h3>Đăng nhập Google</h3>
-                <p>Vào ContentAI và đăng nhập bằng tài khoản Google của bạn.</p>
+                <h3>{copy.quickstart.steps[0].title}</h3>
+                <p>{copy.quickstart.steps[0].desc}</p>
               </div>
             </article>
             <article class="doc-step">
               <span>2</span>
               <div>
-                <h3>Thêm website</h3>
-                <p>Vào dashboard và thêm domain WordPress bạn muốn dùng.</p>
+                <h3>{copy.quickstart.steps[1].title}</h3>
+                <p>{copy.quickstart.steps[1].desc}</p>
               </div>
             </article>
             <article class="doc-step">
               <span>3</span>
               <div>
-                <h3>Nhập license nếu có</h3>
-                <p>Nếu bạn có Pro, nhập license key ngay khi thêm website.</p>
+                <h3>{copy.quickstart.steps[2].title}</h3>
+                <p>{copy.quickstart.steps[2].desc}</p>
               </div>
             </article>
             <article class="doc-step">
               <span>4</span>
               <div>
-                <h3>Tải plugin</h3>
-                <p>Tải file <code>contentai-plugin.zip</code> từ dashboard hoặc từ trang này.</p>
+                <h3>{copy.quickstart.steps[3].title}</h3>
+                <p>{copy.quickstart.steps[3].desc}</p>
               </div>
             </article>
             <article class="doc-step">
               <span>5</span>
               <div>
-                <h3>Cài vào WordPress</h3>
-                <p>Upload plugin zip trong trang Plugins của WordPress rồi Activate.</p>
+                <h3>{copy.quickstart.steps[4].title}</h3>
+                <p>{copy.quickstart.steps[4].desc}</p>
               </div>
             </article>
             <article class="doc-step">
               <span>6</span>
               <div>
-                <h3>Kết nối đúng domain</h3>
-                <p>Đảm bảo domain trong plugin khớp với domain bạn đã thêm ở dashboard.</p>
+                <h3>{copy.quickstart.steps[5].title}</h3>
+                <p>{copy.quickstart.steps[5].desc}</p>
               </div>
             </article>
             <article class="doc-step">
               <span>7</span>
               <div>
-                <h3>Mở Gutenberg và viết</h3>
-                <p>Tạo bài mới, mở panel ContentAI và bắt đầu generate hoặc rewrite.</p>
+                <h3>{copy.quickstart.steps[6].title}</h3>
+                <p>{copy.quickstart.steps[6].desc}</p>
               </div>
             </article>
           </div>
         </section>
 
         <section id="login" class="docs-section">
-          <div class="section-kicker">Access</div>
-          <h2>Đăng nhập</h2>
-          <p>
-            ContentAI hiện dùng Google login. Khi đăng nhập thành công, hệ thống sẽ tự tạo hoặc nối tài khoản
-            của bạn trong PocketBase rồi chuyển bạn sang dashboard.
-          </p>
+          <div class="section-kicker">{copy.access.kicker}</div>
+          <h2>{copy.access.title}</h2>
+          <p>{copy.access.desc}</p>
           <div class="docs-note">
-            <strong>Lưu ý:</strong> Bạn không cần tạo tài khoản thủ công trước khi đăng nhập.
+            <strong>{copy.noteLabel}</strong> {copy.access.note}
           </div>
         </section>
 
         <section id="dashboard" class="docs-section">
-          <div class="section-kicker">Dashboard</div>
-          <h2>Dashboard dùng để làm gì</h2>
+          <div class="section-kicker">{copy.dashboard.kicker}</div>
+          <h2>{copy.dashboard.title}</h2>
           <ul class="docs-list">
-            <li>Xem thông tin tài khoản hiện tại.</li>
-            <li>Quản lý danh sách website WordPress.</li>
-            <li>Xem website đang là Free hay Pro.</li>
-            <li>Theo dõi quota miễn phí còn lại của từng website.</li>
-            <li>Tải plugin zip để cài vào WordPress.</li>
+            {copy.dashboard.items.map((item) => <li>{item}</li>)}
           </ul>
         </section>
 
         <section id="add-site" class="docs-section">
-          <div class="section-kicker">Website</div>
-          <h2>Thêm website đúng cách</h2>
-          <p>
-            Hãy nhập đúng domain gốc của website, ví dụ <code>https://example.com</code>.
-            Không nên nhập URL bài viết con như <code>https://example.com/post/demo</code>.
-          </p>
+          <div class="section-kicker">{copy.website.kicker}</div>
+          <h2>{copy.website.title}</h2>
+          <p>{copy.website.desc}</p>
           <div class="docs-two-col">
             <article class="docs-card">
-              <h3>Bản Free</h3>
-              <p>Chỉ cần nhập domain và để trống ô license key.</p>
+              <h3>{copy.website.freeTitle}</h3>
+              <p>{copy.website.freeDesc}</p>
             </article>
             <article class="docs-card">
-              <h3>Bản Pro</h3>
-              <p>Nhập domain và license key hợp lệ để website được kích hoạt Pro.</p>
+              <h3>{copy.website.proTitle}</h3>
+              <p>{copy.website.proDesc}</p>
             </article>
           </div>
         </section>
 
         <section id="install-plugin" class="docs-section">
-          <div class="section-kicker">Plugin</div>
-          <h2>Cài plugin vào WordPress</h2>
+          <div class="section-kicker">{copy.plugin.kicker}</div>
+          <h2>{copy.plugin.title}</h2>
           <ol class="docs-ordered">
-            <li>Tải file <code>contentai-plugin.zip</code>.</li>
-            <li>Vào WordPress Admin → Plugins → Add New → Upload Plugin.</li>
-            <li>Chọn file zip và bấm Install.</li>
-            <li>Activate plugin.</li>
-            <li>Vào phần settings của plugin và nhập domain, license key nếu có.</li>
+            {copy.plugin.steps.map((step) => <li>{step}</li>)}
           </ol>
           <div class="docs-note">
-            <strong>Quan trọng:</strong> Domain trong plugin nên trùng chính xác với domain bạn đã thêm ở dashboard.
+            <strong>{copy.importantLabel}</strong> {copy.plugin.note}
           </div>
         </section>
 
         <section id="generate" class="docs-section">
-          <div class="section-kicker">Generate</div>
-          <h2>Tạo bài viết trong Gutenberg</h2>
+          <div class="section-kicker">{copy.generate.kicker}</div>
+          <h2>{copy.generate.title}</h2>
           <ol class="docs-ordered">
-            <li>Mở bài viết mới hoặc bài viết đang soạn trong Gutenberg.</li>
-            <li>Mở panel ContentAI.</li>
-            <li>Nhập keyword.</li>
-            <li>Chọn số bài cần tạo và các thiết lập liên quan.</li>
-            <li>Bấm tạo.</li>
+            {copy.generate.steps.map((step) => <li>{step}</li>)}
           </ol>
-          <p>
-            Hệ thống sẽ tự research, viết draft và review lại trước khi trả kết quả về editor.
-            Sau đó bạn có thể chèn nội dung vào bài viết hoặc tiếp tục chỉnh tay.
-          </p>
+          <p>{copy.generate.desc}</p>
         </section>
 
         <section id="rewrite" class="docs-section">
-          <div class="section-kicker">Rewrite</div>
-          <h2>Rewrite đoạn văn ngay trong Gutenberg</h2>
-          <p>
-            Khi đang ở Gutenberg, bạn có thể bôi chọn một đoạn văn rồi dùng floating toolbar của ContentAI để rewrite.
-          </p>
+          <div class="section-kicker">{copy.rewrite.kicker}</div>
+          <h2>{copy.rewrite.title}</h2>
+          <p>{copy.rewrite.desc}</p>
           <div class="docs-note">
-            <strong>Đây là tính năng đang có trong plugin.</strong> Bạn không cần rời editor để viết lại một đoạn nội dung.
+            <strong>{copy.rewrite.note}</strong>
           </div>
           <ul class="docs-list">
-            <li>Dùng khi muốn viết lại cho gọn hơn.</li>
-            <li>Dùng khi muốn thay đổi cách diễn đạt.</li>
-            <li>Dùng khi muốn chỉnh lại đoạn cứng hoặc khó đọc.</li>
+            {copy.rewrite.items.map((item) => <li>{item}</li>)}
           </ul>
         </section>
 
         <section id="calendar" class="docs-section">
-          <div class="section-kicker">Calendar</div>
-          <h2>Lên lịch bài viết</h2>
-          <p>
-            Plugin có calendar riêng để bạn theo dõi bài viết và chọn ngày giờ đăng. Sau khi schedule,
-            hãy kiểm tra lại giờ publish trong WordPress để chắc timezone của site đang đúng.
-          </p>
+          <div class="section-kicker">{copy.calendar.kicker}</div>
+          <h2>{copy.calendar.title}</h2>
+          <p>{copy.calendar.desc}</p>
         </section>
 
         <section id="free-vs-pro" class="docs-section">
-          <div class="section-kicker">Plan</div>
-          <h2>Free và Pro khác nhau thế nào</h2>
+          <div class="section-kicker">{copy.plan.kicker}</div>
+          <h2>{copy.plan.title}</h2>
           <div class="docs-two-col">
             <article class="docs-card">
-              <h3>Free</h3>
+              <h3>{copy.plan.freeTitle}</h3>
               <ul class="docs-list compact">
-                <li>Không cần license key.</li>
-                <li>Mỗi website có quota riêng theo tháng.</li>
-                <li>Phù hợp để thử sản phẩm và chạy site nhỏ.</li>
+                {copy.plan.freeItems.map((item) => <li>{item}</li>)}
               </ul>
             </article>
             <article class="docs-card">
-              <h3>Pro</h3>
+              <h3>{copy.plan.proTitle}</h3>
               <ul class="docs-list compact">
-                <li>Cần license key hợp lệ.</li>
-                <li>Website phải được bind đúng với key.</li>
-                <li>Không dùng quota miễn phí theo tháng.</li>
+                {copy.plan.proItems.map((item) => <li>{item}</li>)}
               </ul>
             </article>
           </div>
         </section>
 
         <section id="troubleshooting" class="docs-section">
-          <div class="section-kicker">Support</div>
-          <h2>Lỗi thường gặp</h2>
+          <div class="section-kicker">{copy.support.kicker}</div>
+          <h2>{copy.support.title}</h2>
           <div class="trouble-grid">
             <article class="trouble-card">
-              <h3>Không thêm được website</h3>
-              <p>Thường do domain sai định dạng hoặc đã tồn tại trong tài khoản.</p>
+              <h3>{copy.support.items[0].title}</h3>
+              <p>{copy.support.items[0].desc}</p>
             </article>
             <article class="trouble-card">
-              <h3>License key không hợp lệ</h3>
-              <p>Kiểm tra lại key, domain hoặc trạng thái hiệu lực của key.</p>
+              <h3>{copy.support.items[1].title}</h3>
+              <p>{copy.support.items[1].desc}</p>
             </article>
             <article class="trouble-card">
-              <h3>Generate bị chặn</h3>
-              <p>Kiểm tra domain trong plugin, quota website hoặc license key hiện tại.</p>
+              <h3>{copy.support.items[2].title}</h3>
+              <p>{copy.support.items[2].desc}</p>
             </article>
             <article class="trouble-card">
-              <h3>Giờ schedule bị lệch</h3>
-              <p>Kiểm tra timezone trong WordPress và xác nhận lại giờ publish.</p>
+              <h3>{copy.support.items[3].title}</h3>
+              <p>{copy.support.items[3].desc}</p>
             </article>
           </div>
           <div class="docs-note">
-            Nếu bạn cần bản hướng dẫn chi tiết hơn cho team nội bộ, xem thêm các file trong thư mục <code>docs/</code> của repo.
+            {copy.support.note}
           </div>
         </section>
       </main>
     </div>
   </section>
 
-  <Footer />
+  <Footer locale={locale} />
 </Layout>
 
 <script>

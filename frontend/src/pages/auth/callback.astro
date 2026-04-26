@@ -1,20 +1,35 @@
+---
+import type { Locale } from '../../i18n/config';
+import { getDictionary } from '../../i18n/messages';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).authCallback;
+---
+
 <!doctype html>
-<html lang="vi">
+<html lang={locale}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đang đăng nhập...</title>
+  <title>{copy.title}</title>
 </head>
 <body>
-  <p style="font-family: system-ui; text-align: center; margin-top: 100px; color: #4b5563;">Hoàn tất đăng nhập...</p>
+  <p style="font-family: system-ui; text-align: center; margin-top: 100px; color: #4b5563;">{copy.loading}</p>
   <script>
+    import { detectLocaleFromPathname, localizePath } from '../../i18n/config.ts';
+
     window.addEventListener('load', () => {
+      const locale = detectLocaleFromPathname(window.location.pathname);
       const params = new URLSearchParams(window.location.search);
       const error = params.get('error');
       const errorDesc = params.get('error_description');
 
       if (error) {
-        window.location.href = `/login?error=${encodeURIComponent(errorDesc || error)}`;
+        window.location.href = `${localizePath(locale, '/login/')}?error=${encodeURIComponent(errorDesc || error)}`;
         return;
       }
 
@@ -22,7 +37,7 @@
         if (window.opener) {
           window.close();
         } else {
-          window.location.href = '/dashboard';
+          window.location.href = localizePath(locale, '/dashboard/');
         }
       }, 500);
     });

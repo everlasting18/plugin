@@ -2,7 +2,7 @@ import {
   isLongFormLength,
   normalizeAudience,
   normalizeLanguage,
-} from "../src/agents/contentConfig.ts";
+} from "../src/config/content.ts";
 
 Deno.test("isLongFormLength matches medium and above", () => {
   if (isLongFormLength("short")) {

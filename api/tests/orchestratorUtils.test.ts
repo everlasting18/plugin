@@ -4,7 +4,7 @@ import {
   buildPostResult,
   buildResearchSummary,
   clampPostCount,
-} from "../src/agents/orchestratorUtils.ts";
+} from "../src/agents/orchestrator/builders.ts";
 
 Deno.test("clampPostCount keeps values in range 1..3", () => {
   if (clampPostCount(0) !== 1) {

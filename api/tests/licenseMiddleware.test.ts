@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { createLicenseMiddleware } from "../src/lib/licenseMiddleware.ts";
-import type { AuthContext } from "../src/lib/licenseTypes.ts";
+import { createLicenseMiddleware } from "../src/modules/license/middleware.ts";
+import type { AuthContext } from "../src/types/license.ts";
 
 function createApp() {
   const app = new Hono<{

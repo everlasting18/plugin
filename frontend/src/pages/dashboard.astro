@@ -1,22 +1,32 @@
 ---
+import type { Locale } from '../i18n/config';
+import { localizePath } from '../i18n/config';
+import { getDictionary } from '../i18n/messages';
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).dashboardPage;
 ---
 
-<Layout title="Dashboard - ContentAI" description="Quản lý tài khoản ContentAI của bạn.">
-  <Header />
+<Layout title={copy.title} description={copy.description} locale={locale}>
+  <Header locale={locale} />
 
   <section class="dashboard">
     <div class="container">
       <div class="dashboard-header">
-        <div class="dashboard-kicker">Control Center</div>
-        <h1>Quản lý website, quota và license trong một bảng điều khiển gọn.</h1>
-        <p>Chọn website, theo dõi quota miễn phí, gắn key Pro và tải plugin ngay từ cùng một màn hình.</p>
+        <div class="dashboard-kicker">{copy.kicker}</div>
+        <h1>{copy.heading}</h1>
+        <p>{copy.desc}</p>
       </div>
 
       <div class="dashboard-grid">
         <div class="card">
-          <h2 class="card-title">Tài khoản</h2>
+          <h2 class="card-title">{copy.accountTitle}</h2>
           <div class="user-info">
             <div class="user-avatar">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -24,27 +34,25 @@ import Header from '../components/Header.astro';
               </svg>
             </div>
             <div>
-              <p class="account-label">Tài khoản Google</p>
-              <p class="account-status" id="userStatus">Đang tải thông tin...</p>
+              <p class="account-label">{copy.accountLabel}</p>
+              <p class="account-status" id="userStatus">{copy.userLoading}</p>
             </div>
           </div>
         </div>
 
         <div class="card card-wide">
           <div class="card-header-row">
-            <h2 class="card-title card-title-clean">Website của tôi</h2>
+            <h2 class="card-title card-title-clean">{copy.websitesTitle}</h2>
             <span class="badge badge-free" id="tierBadge" style="display: none;">Free</span>
           </div>
-          <p class="section-note">
-            Mỗi website có trạng thái riêng. Free sẽ theo quota tháng, Pro sẽ theo license key đã kích hoạt.
-          </p>
+          <p class="section-note">{copy.websitesNote}</p>
 
           <div id="domainList" class="domain-list">
             <div class="loading-state">
               <svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none">
                 <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="#0f766e" stroke-width="2" stroke-linecap="round" />
               </svg>
-              <span>Đang tải danh sách website...</span>
+              <span>{copy.websitesLoading}</span>
             </div>
           </div>
 
@@ -55,23 +63,14 @@ import Header from '../components/Header.astro';
                 id="newDomain"
                 name="newDomain"
                 class="input"
-                placeholder="https://yoursite.com"
-              />
-            </div>
-            <div class="input-group" style="width: 220px;">
-              <input
-                type="text"
-                id="newLicenseKey"
-                name="newLicenseKey"
-                class="input"
-                placeholder="License Key (tùy chọn)"
+                placeholder={copy.addWebsitePlaceholder}
               />
             </div>
             <button type="submit" class="btn btn-primary" id="addDomainBtn">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M12 5v14M5 12h14" stroke="white" stroke-width="2" stroke-linecap="round" />
               </svg>
-              Thêm website
+              {copy.addWebsiteButton}
             </button>
           </form>
 
@@ -79,31 +78,29 @@ import Header from '../components/Header.astro';
         </div>
 
         <div class="card">
-          <h2 class="card-title">Quota website</h2>
+          <h2 class="card-title">{copy.quotaTitle}</h2>
           <div id="usageOverview">
             <div class="usage-total">
               <div class="usage-number" id="totalUsageCount">--</div>
-              <div class="usage-label" id="usageLabel">website đang chọn</div>
+              <div class="usage-label" id="usageLabel">{copy.usageDefaultLabel}</div>
             </div>
             <div class="usage-bar">
               <div class="usage-bar-fill" id="usageBarFill" style="width: 0%"></div>
             </div>
             <div class="usage-meta">
-              <span id="usageRemaining">-- / -- còn lại</span>
+              <span id="usageRemaining">{copy.usageDefaultRemaining}</span>
               <span id="usageMonth"></span>
             </div>
           </div>
           <div id="upgradePrompt" class="upgrade-prompt" style="display: none;">
-            <p>Đã dùng hết quota miễn phí.</p>
-            <a href="/#pricing" class="btn btn-primary btn-sm">Nâng cấp Pro</a>
+            <p>{copy.quotaExhausted}</p>
+            <a href={localizePath(locale, '/#pricing')} class="btn btn-primary btn-sm">{copy.upgradeCta}</a>
           </div>
         </div>
 
         <div class="card">
-          <h2 class="card-title">Tải Plugin</h2>
-          <p class="section-note">
-            Luồng nhanh nhất là tải file zip, cài vào WordPress rồi kết nối domain ngay trong dashboard này.
-          </p>
+          <h2 class="card-title">{copy.pluginTitle}</h2>
+          <p class="section-note">{copy.pluginNote}</p>
 
           <div class="download-box">
             <div class="download-info-row">
@@ -112,24 +109,21 @@ import Header from '../components/Header.astro';
               </svg>
               <div>
                 <p class="download-file">contentai-plugin.zip</p>
-                <p class="download-version" id="pluginVersion">WordPress 6.0+</p>
+                <p class="download-version" id="pluginVersion">{copy.pluginVersion}</p>
               </div>
             </div>
             <a href="/plugin.zip" class="btn btn-primary" style="padding: 10px 20px;" id="downloadBtn" download>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              Tải về
+              {copy.pluginDownload}
             </a>
           </div>
 
           <div class="install-guide">
-            <h4>Hướng dẫn cài đặt</h4>
+            <h4>{copy.installGuideTitle}</h4>
             <ol>
-              <li>Tải plugin về máy</li>
-              <li>Vào WordPress → Plugins → Add New → Upload</li>
-              <li>Upload file zip và Activate</li>
-              <li>Vào Settings → nhập Domain và License Key nếu có</li>
+              {copy.installGuideSteps.map((step) => <li>{step}</li>)}
             </ol>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { resolveFrameworkPlan } from "../src/agents/frameworkStrategy.ts";
+import { resolveFrameworkPlan } from "../src/agents/planner/strategy.ts";
 
 Deno.test("resolveFrameworkPlan keeps explicit compatible framework mapping", () => {
   const plan = resolveFrameworkPlan({

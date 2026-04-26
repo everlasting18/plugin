@@ -1,78 +1,128 @@
 ---
+import type { Locale } from '../i18n/config';
+import { detectLocaleFromPathname, localizePath } from '../i18n/config';
+import { getDictionary } from '../i18n/messages';
+
+const apiUrl = import.meta.env.PUBLIC_API_URL;
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).pricing;
 ---
 
 <section id="pricing" class="section pricing-section">
   <div class="container">
     <div class="pricing-head">
       <div>
-        <div class="section-kicker">Pricing</div>
-        <h2 class="section-title pricing-title">Rõ ràng cho bản free, đủ khỏe cho bản Pro.</h2>
+        <div class="section-kicker">{copy.kicker}</div>
+        <h2 class="section-title pricing-title">{copy.title}</h2>
       </div>
-      <p class="section-desc pricing-desc">
-        V1 chạy free thật và demo Pro. Sang V2 sẽ gắn Stripe cho thanh toán tự động mà không phải đổi lại plugin flow.
-      </p>
+      <p class="section-desc pricing-desc">{copy.desc}</p>
     </div>
 
     <div class="pricing-grid">
       <div class="pricing-card">
         <div class="pricing-header">
-          <h3>Miễn phí</h3>
+          <p class="pricing-label">{copy.free.label}</p>
+          <h3>{copy.free.name}</h3>
           <div class="price">
-            <span class="amount">0đ</span>
-            <span class="period">/tháng</span>
+            <span class="amount">{copy.free.price}</span>
+            <span class="period">{copy.free.period}</span>
           </div>
-          <p class="pricing-desc">Dành cho người mới bắt đầu</p>
+          <p class="pricing-desc">{copy.free.desc}</p>
         </div>
         <ul class="pricing-features">
-          <li><span>01</span> 5 bài viết/tháng</li>
-          <li><span>02</span> Auto Planner + 5 framework</li>
-          <li><span>03</span> Tạo meta SEO</li>
-          <li><span>04</span> Viết lại đoạn văn</li>
-          <li class="disabled"><span>05</span> Không giới hạn</li>
+          {copy.free.features.map((feature) => (
+            <li><span class="check">✓</span> {feature}</li>
+          ))}
+          {copy.free.disabled.map((feature) => (
+            <li class="disabled"><span class="dash">–</span> {feature}</li>
+          ))}
         </ul>
-        <a href="/login" class="btn btn-secondary" style="width: 100%;">Bắt đầu miễn phí</a>
+        <a href={localizePath(locale, '/login/')} class="btn btn-secondary btn-full">{copy.free.cta}</a>
       </div>
 
       <div class="pricing-card pricing-pro">
-        <div class="pricing-badge">Gói chủ lực</div>
+        <div class="pricing-badge">{copy.pro.badge}</div>
         <div class="pricing-header">
-          <h3>Pro</h3>
+          <p class="pricing-label">{copy.pro.label}</p>
+          <h3>{copy.pro.name}</h3>
           <div class="price">
-            <span class="amount">199.000đ</span>
-            <span class="period">/tháng</span>
+            <span class="amount">{copy.pro.price}</span>
+            <span class="period">{copy.pro.period}</span>
           </div>
-          <p class="pricing-desc">Dành cho người viết nội dung chuyên nghiệp</p>
+          <p class="pricing-desc">{copy.pro.desc}</p>
         </div>
         <ul class="pricing-features">
-          <li><span>01</span> <strong>Không giới hạn</strong> bài viết</li>
-          <li><span>02</span> Auto Planner + 5 framework</li>
-          <li><span>03</span> Tạo meta SEO nâng cao</li>
-          <li><span>04</span> Viết lại đoạn văn</li>
-          <li><span>05</span> Lên lịch bài viết</li>
-          <li><span>06</span> Hỗ trợ ưu tiên</li>
+          {copy.pro.features.map((feature, index) => (
+            <li>
+              <span class="check">✓</span>
+              {index === 0 ? <strong>{feature}</strong> : feature}
+            </li>
+          ))}
         </ul>
-        <a href="/login" class="btn btn-primary" style="width: 100%;">Mua ngay</a>
-      </div>
-
-      <div class="pricing-card">
-        <div class="pricing-header">
-          <h3>Pro Yearly</h3>
-          <div class="price">
-            <span class="amount">1.490.000đ</span>
-            <span class="period">/năm</span>
-          </div>
-          <p class="pricing-save">Tiết kiệm 38%</p>
-        </div>
-        <ul class="pricing-features">
-          <li><span>01</span> <strong>Không giới hạn</strong> bài viết</li>
-          <li><span>02</span> Tất cả tính năng Pro</li>
-          <li><span>03</span> 2 tháng miễn phí</li>
-        </ul>
-        <a href="/login" class="btn btn-secondary" style="width: 100%;">Mua năm</a>
+        <button
+          class="btn btn-primary btn-full"
+          id="checkout-btn"
+          data-api={apiUrl}
+        >
+          {copy.pro.cta}
+        </button>
+        <p class="cancel-note">{copy.pro.cancelAnytime}</p>
       </div>
     </div>
   </div>
 </section>
+
+<script>
+  import { getDictionary } from '../i18n/messages.ts';
+  import PocketBase from 'pocketbase';
+  import { detectLocaleFromPathname } from '../i18n/config.ts';
+  import { runtimeConfig } from '../lib/runtime.ts';
+
+  const locale = detectLocaleFromPathname(window.location.pathname);
+  const copy = getDictionary(locale).pricing;
+  const btn = document.getElementById('checkout-btn') as HTMLButtonElement | null;
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      const apiUrl = btn.dataset.api;
+      if (!apiUrl) return;
+
+      btn.disabled = true;
+      btn.textContent = copy.pro.redirecting;
+
+      try {
+        const pb = new PocketBase(runtimeConfig.pbUrl);
+        const email = (pb.authStore.record?.email as string | undefined) || undefined;
+
+        const res = await fetch(`${apiUrl}/billing/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || copy.pro.buttonError);
+        }
+
+        const { url } = await res.json();
+        window.location.href = url;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : copy.pro.buttonError;
+        btn.textContent = msg;
+        btn.style.background = '#dc2626';
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = copy.pro.cta;
+          btn.style.background = '';
+        }, 3000);
+      }
+    });
+  }
+</script>
 
 <style>
   .pricing-section {
@@ -84,7 +134,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
     gap: 24px;
     align-items: end;
-    margin-bottom: 40px;
+    margin-bottom: 32px;
   }
 
   .pricing-head .section-title,
@@ -114,23 +164,24 @@
 
   .pricing-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    max-width: 860px;
+    margin: 0 auto;
   }
 
   .pricing-card {
-    background: rgb(255 255 255 / 0.78);
-    border-radius: 32px;
+    background: rgb(255 255 255 / 0.82);
+    border-radius: 24px;
     border: 1px solid rgb(21 33 27 / 0.08);
-    padding: 32px;
+    padding: 30px 28px 28px;
     position: relative;
-    transition: box-shadow 0.2s, transform 0.2s;
+    transition: box-shadow 0.2s, border-color 0.2s;
     box-shadow: var(--shadow);
   }
 
   .pricing-card:hover {
-    box-shadow: var(--shadow-lg);
-    transform: translateY(-3px);
+    box-shadow: 0 20px 48px rgb(21 33 27 / 0.08);
   }
 
   .pricing-pro {
@@ -144,17 +195,36 @@
     right: 20px;
     background: var(--ink-950);
     color: #fff9ef;
-    padding: 8px 14px;
+    padding: 6px 14px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
   }
 
+  .pricing-label {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgb(21 33 27 / 0.05);
+    color: var(--ink-700);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .pricing-pro .pricing-label {
+    background: rgb(15 118 110 / 0.12);
+    color: #0f766e;
+  }
+
   .pricing-header h3 {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
     color: var(--ink-950);
-    margin-bottom: 16px;
+    margin-bottom: 10px;
   }
 
   .price {
@@ -162,7 +232,7 @@
   }
 
   .price .amount {
-    font-size: 38px;
+    font-size: 42px;
     font-weight: 800;
     color: var(--ink-950);
   }
@@ -175,55 +245,75 @@
   .pricing-desc {
     font-size: 14px;
     color: var(--ink-700);
-    margin-bottom: 24px;
-  }
-
-  .pricing-save {
-    font-size: 14px;
-    color: var(--success);
-    font-weight: 600;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
 
   .pricing-features {
     list-style: none;
-    margin-bottom: 24px;
+    margin-bottom: 26px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 11px;
   }
 
   .pricing-features li {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     font-size: 14px;
     color: var(--ink-800);
+    line-height: 1.5;
   }
 
-  .pricing-features li span {
-    width: 28px;
-    height: 28px;
+  .pricing-features li .check {
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    background: rgb(21 33 27 / 0.06);
+    background: rgb(15 118 110 / 0.12);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 11px;
-    font-weight: 800;
-    color: var(--ink-700);
+    font-weight: 700;
+    color: #0f766e;
+    flex-shrink: 0;
+  }
+
+  .pricing-features li .dash {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgb(21 33 27 / 0.05);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--ink-500);
     flex-shrink: 0;
   }
 
   .pricing-features li.disabled {
-    color: var(--ink-600);
+    color: var(--ink-500);
   }
 
   .pricing-features li strong {
     color: var(--ink-950);
   }
 
-  @media (max-width: 900px) {
+  .btn-full {
+    width: 100%;
+    text-align: center;
+    min-height: 50px;
+  }
+
+  .cancel-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-500);
+    margin-top: 8px;
+  }
+
+  @media (max-width: 700px) {
     .pricing-head {
       grid-template-columns: 1fr;
       margin-bottom: 32px;
@@ -237,7 +327,6 @@
     .pricing-grid {
       grid-template-columns: 1fr;
       max-width: 420px;
-      margin: 0 auto;
     }
   }
 </style>

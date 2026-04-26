@@ -1,4 +1,4 @@
-import licenseApp from "../src/routes/license.ts";
+import licenseApp from "../src/modules/license/controller.ts";
 import { createTestApp } from "./testApp.ts";
 
 function createApp() {

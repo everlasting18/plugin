@@ -1,4 +1,4 @@
-import rewriteApp from "../src/routes/rewrite.ts";
+import rewriteApp from "../src/modules/rewrite/controller.ts";
 import { createTestApp } from "./testApp.ts";
 
 Deno.test("rewrite route rejects missing text before calling AI", async () => {

@@ -1,5 +1,5 @@
-import generateApp from "../src/routes/generate.ts";
-import type { AuthContext } from "../src/lib/licenseTypes.ts";
+import generateApp from "../src/modules/generate/controller.ts";
+import type { AuthContext } from "../src/types/license.ts";
 import { createTestApp } from "./testApp.ts";
 
 function createAuth(overrides: Partial<AuthContext> = {}): AuthContext {

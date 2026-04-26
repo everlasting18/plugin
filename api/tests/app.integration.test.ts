@@ -73,6 +73,35 @@ Deno.test("app allows license status route without auth middleware", async () =>
   }
 });
 
+Deno.test("app allows billing checkout route without auth middleware", async () => {
+  const app = createApp();
+  const response = await app.request("http://localhost/api/billing/checkout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  const body = await response.json();
+
+  // Không được trả về 401 auth_required — Stripe chưa config nên trả 500
+  if (response.status === 401 && body.code === "auth_required") {
+    throw new Error("billing/checkout bị chặn bởi license middleware — router config sai");
+  }
+});
+
+Deno.test("app allows billing webhook route without auth middleware", async () => {
+  const app = createApp();
+  const response = await app.request("http://localhost/api/billing/webhook", {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: "{}",
+  });
+  const body = await response.json();
+
+  if (response.status === 401 && body.code === "auth_required") {
+    throw new Error("billing/webhook bị chặn bởi license middleware — router config sai");
+  }
+});
+
 Deno.test("app enforces auth middleware on protected route", async () => {
   const app = createApp();
   const response = await app.request("http://localhost/api/rewrite", {

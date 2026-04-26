@@ -1,17 +1,26 @@
 ---
+import type { Locale } from '../i18n/config';
+import { getDictionary } from '../i18n/messages';
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).login;
 ---
 
-<Layout title="Đăng nhập - ContentAI" description="Đăng nhập vào ContentAI để quản lý license và tải plugin.">
-  <Header />
+<Layout title={copy.title} description={copy.description} locale={locale}>
+  <Header locale={locale} />
 
   <section class="login-section">
     <div class="login-card">
-      <div class="login-chip">Access Console</div>
+      <div class="login-chip">{copy.chip}</div>
       <div class="login-header">
-        <h1>Đăng nhập để mở workspace ContentAI</h1>
-        <p>Quản lý website, quota miễn phí và license Pro từ một dashboard duy nhất.</p>
+        <h1>{copy.heading}</h1>
+        <p>{copy.desc}</p>
       </div>
 
       <button id="googleLoginBtn" class="btn btn-google" style="padding: 14px 24px; font-size: 16px;">
@@ -21,17 +30,17 @@ import Header from '../components/Header.astro';
           <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
           <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
         </svg>
-        <span id="btnText">Đăng nhập với Google</span>
+        <span id="btnText">{copy.button}</span>
       </button>
 
       <div id="errorMsg" class="alert alert-error" style="display: none; margin-top: 16px;"></div>
 
       <div class="login-divider">
-        <span>hoặc</span>
+        <span>{copy.divider}</span>
       </div>
 
       <p class="login-note">
-        Bạn chưa có tài khoản? Đăng nhập Google sẽ tự động tạo tài khoản cho bạn.
+        {copy.note}
       </p>
 
       <div class="login-features">
@@ -39,19 +48,19 @@ import Header from '../components/Header.astro';
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
             <path d="M5 13l4 4L19 7" stroke="#1f9d74" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span>Miễn phí 5 bài mỗi tháng</span>
+          <span>{copy.features[0]}</span>
         </div>
         <div class="login-feature">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
             <path d="M5 13l4 4L19 7" stroke="#1f9d74" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span>Tải plugin WordPress</span>
+          <span>{copy.features[1]}</span>
         </div>
         <div class="login-feature">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
             <path d="M5 13l4 4L19 7" stroke="#1f9d74" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span>Quản lý license key</span>
+          <span>{copy.features[2]}</span>
         </div>
       </div>
     </div>
@@ -59,9 +68,13 @@ import Header from '../components/Header.astro';
 </Layout>
 
 <script>
+  import { detectLocaleFromPathname, localizePath } from '../i18n/config.ts';
+  import { getDictionary } from '../i18n/messages.ts';
   import { createPocketBaseClient, syncPocketBaseCookie } from '../lib/pocketbase.ts';
   import { runtimeConfig } from '../lib/runtime.ts';
 
+  const locale = detectLocaleFromPathname(window.location.pathname);
+  const copy = getDictionary(locale).login;
   const pb = createPocketBaseClient(runtimeConfig.pbUrl);
 
   const googleBtn = document.getElementById('googleLoginBtn') as HTMLButtonElement;
@@ -74,12 +87,12 @@ import Header from '../components/Header.astro';
 
   if (pb.authStore.isValid) {
     syncAuthCookie();
-    window.location.href = '/dashboard';
+    window.location.href = localizePath(locale, '/dashboard/');
   }
 
   googleBtn.addEventListener('click', async () => {
     googleBtn.disabled = true;
-    btnText.textContent = 'Đang đăng nhập...';
+    btnText.textContent = copy.loading;
     errorMsg.style.display = 'none';
 
     try {
@@ -87,17 +100,17 @@ import Header from '../components/Header.astro';
         provider: 'google',
       });
       syncAuthCookie();
-      window.location.href = '/dashboard';
+      window.location.href = localizePath(locale, '/dashboard/');
     } catch (err: any) {
       if (err?.isAbort) {
-        btnText.textContent = 'Đăng nhập với Google';
+        btnText.textContent = copy.button;
         googleBtn.disabled = false;
         return;
       }
-      const msg = err?.message || 'Không thể đăng nhập. Vui lòng thử lại.';
+      const msg = err?.message || copy.errorFallback;
       errorMsg.textContent = msg;
       errorMsg.style.display = 'block';
-      btnText.textContent = 'Đăng nhập với Google';
+      btnText.textContent = copy.button;
       googleBtn.disabled = false;
     }
   });

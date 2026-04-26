@@ -10,7 +10,7 @@ function getApiUrl() {
   const configured = typeof window !== 'undefined' && window.contentaiData && window.contentaiData.apiUrl;
   if (configured) return configured;
   if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
-    return 'http://localhost:3000/api';
+    return 'https://ai.fitchy.shop/api';
   }
   throw new APIError('Plugin chưa được cấu hình API URL.', 'api_url_missing', 500);
 }

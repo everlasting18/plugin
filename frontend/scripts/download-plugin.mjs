@@ -5,28 +5,45 @@
 import { execSync } from 'child_process';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { existsSync } from 'fs';
+import { existsSync, mkdirSync, rmSync, readFileSync } from 'fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 const pluginDir = resolve(root, '../wp-content/plugins/contentai-plugin');
 const outputPath = resolve(root, 'public/plugin.zip');
 
-// Build frontend first
-console.log('Building frontend...');
-execSync('npm run build', { cwd: root, stdio: 'inherit' });
+// Build plugin frontend
+console.log('Building plugin frontend...');
+execSync('npm run build', { cwd: pluginDir, stdio: 'inherit' });
 
-// Create plugin zip
+// Verify dist exists
 const distDir = resolve(pluginDir, 'dist');
 if (!existsSync(distDir)) {
-  console.error('Plugin dist/ not found. Run npm run build in plugin first.');
+  console.error('Plugin dist/ not found after build.');
   process.exit(1);
 }
 
-console.log('Creating plugin ZIP...');
-execSync(`zip -r "${outputPath}" . -x "node_modules/*" -x "dist/node_modules/*" -x "*.git*" -x "*.log"`, {
-  cwd: pluginDir,
-  stdio: 'inherit',
-});
+// WordPress requires ZIP to contain a top-level contentai-plugin/ folder
+const tempDir = resolve(root, '.tmp-plugin-zip');
+const pluginTemp = resolve(tempDir, 'contentai-plugin');
 
-console.log('Done! Plugin ZIP:', outputPath);
+if (existsSync(tempDir)) rmSync(tempDir, { recursive: true });
+if (existsSync(outputPath)) rmSync(outputPath);
+mkdirSync(pluginTemp, { recursive: true });
+
+console.log('Copying plugin files...');
+const EXCLUDE = [
+  'node_modules', 'src', '.git', '.gitignore',
+  'package.json', 'package-lock.json', 'vite.config.js',
+  'CLAUDE.md', '*.log',
+];
+const excludeFlags = EXCLUDE.map(e => `--exclude="${e}"`).join(' ');
+execSync(`rsync -a ${excludeFlags} "${pluginDir}/" "${pluginTemp}/"`, { stdio: 'pipe' });
+
+console.log('Creating plugin ZIP...');
+execSync(`zip -r "${outputPath}" contentai-plugin`, { cwd: tempDir, stdio: 'inherit' });
+
+rmSync(tempDir, { recursive: true });
+
+const size = (readFileSync(outputPath).length / 1024).toFixed(1);
+console.log(`Done! Plugin ZIP: ${outputPath} (${size} KB)`);

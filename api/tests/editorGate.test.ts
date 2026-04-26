@@ -1,7 +1,7 @@
 import {
   buildSkippedEditorReview,
   needsEditorialReview,
-} from "../src/agents/editorGate.ts";
+} from "../src/agents/editor/reviewGate.ts";
 
 function makeWords(count: number): string {
   return Array.from({ length: count }, (_, index) => `word${index + 1}`).join(" ");
@@ -26,8 +26,9 @@ Deno.test("needsEditorialReview flags short content with missing structure", () 
     throw new Error(`Expected H2 reason, got ${result.reasons.join(", ")}`);
   }
 
-  if (!result.reasons.includes("Thiếu section FAQ cho bài dài/chuyên sâu.")) {
-    throw new Error(`Expected FAQ reason, got ${result.reasons.join(", ")}`);
+  // FAQ không bắt buộc với medium + adaptive_hybrid (chỉ long/extra_long/eeat_skyscraper)
+  if (result.reasons.includes("Thiếu section FAQ cho bài dài/chuyên sâu.")) {
+    throw new Error("FAQ should not be required for medium + adaptive_hybrid");
   }
 });
 

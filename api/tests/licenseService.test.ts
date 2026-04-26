@@ -2,7 +2,7 @@ import {
   getFreeLimit,
   inferDemoLicenseTier,
   isDemoLicenseKey,
-} from "../src/lib/licenseService.ts";
+} from "../src/modules/license/service.ts";
 
 Deno.test("isDemoLicenseKey detects demo keys case-insensitively", () => {
   if (!isDemoLicenseKey("demo-pro-123")) {

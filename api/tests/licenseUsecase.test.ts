@@ -1,13 +1,15 @@
 import {
   buildMissingLicenseKeyResponse,
   buildMissingSiteUrlResponse,
-  getLicenseStatus,
-  getUsageSummary,
   parseLicenseStatusRequest,
   parseLicenseUsageRequest,
   parseLicenseVerifyRequest,
+} from "../src/modules/license/input.ts";
+import {
+  getLicenseStatus,
+  getUsageSummary,
   validateLicense,
-} from "../src/usecases/license.ts";
+} from "../src/modules/license/responses.ts";
 
 Deno.test("parseLicenseVerifyRequest trims key and site_url", () => {
   const parsed = parseLicenseVerifyRequest({

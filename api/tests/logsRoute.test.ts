@@ -1,4 +1,4 @@
-import logsApp from "../src/routes/logs.ts";
+import logsApp from "../src/modules/logs/controller.ts";
 import { createTestApp } from "./testApp.ts";
 
 Deno.test("logs route is disabled when admin token env is absent", async () => {

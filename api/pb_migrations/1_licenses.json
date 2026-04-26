@@ -44,16 +44,15 @@
                 "type": "url"
             },
             {
-                "cost": 0,
                 "hidden": false,
-                "id": "number_expires",
-                "min": 0,
+                "id": "date_expires",
+                "max": "",
+                "min": "",
                 "name": "expires",
-                "pattern": "",
                 "presentable": false,
                 "required": false,
                 "system": false,
-                "type": "number"
+                "type": "date"
             },
             {
                 "hidden": false,
@@ -67,16 +66,43 @@
                 "values": ["active", "revoked", "expired"]
             },
             {
-                "cost": 0,
                 "hidden": false,
-                "id": "number_activated_at",
-                "min": 0,
+                "id": "date_activated_at",
+                "max": "",
+                "min": "",
                 "name": "activated_at",
-                "pattern": "",
                 "presentable": false,
                 "required": false,
                 "system": false,
-                "type": "number"
+                "type": "date"
+            },
+            {
+                "autogeneratePattern": "",
+                "hidden": false,
+                "id": "text_stripe_customer_id",
+                "max": 0,
+                "min": 0,
+                "name": "stripe_customer_id",
+                "pattern": "",
+                "presentable": false,
+                "primaryKey": false,
+                "required": false,
+                "system": false,
+                "type": "text"
+            },
+            {
+                "autogeneratePattern": "",
+                "hidden": false,
+                "id": "text_stripe_subscription_id",
+                "max": 0,
+                "min": 0,
+                "name": "stripe_subscription_id",
+                "pattern": "",
+                "presentable": false,
+                "primaryKey": false,
+                "required": false,
+                "system": false,
+                "type": "text"
             },
             {
                 "hidden": false,
@@ -100,7 +126,8 @@
             }
         ],
         "indexes": [
-            "CREATE UNIQUE INDEX idx_key ON licenses (key)"
+            "CREATE UNIQUE INDEX idx_key ON licenses (key)",
+            "CREATE INDEX idx_stripe_subscription ON licenses (stripe_subscription_id)"
         ],
         "system": false,
         "mfa": {

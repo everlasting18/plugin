@@ -2,7 +2,7 @@ import {
   getCurrentMonth,
   normalizeSiteUrl,
   urlToDomainId,
-} from "../src/lib/licenseStorage.ts";
+} from "../src/modules/license/storage.ts";
 
 Deno.test("normalizeSiteUrl lowercases host and trims trailing slashes", () => {
   const normalized = normalizeSiteUrl("HTTPS://Example.COM/blog///");

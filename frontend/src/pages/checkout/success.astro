@@ -1,0 +1,161 @@
+---
+import type { Locale } from '../../i18n/config';
+import { localizePath } from '../../i18n/config';
+import { getDictionary } from '../../i18n/messages';
+import Layout from '../../layouts/Layout.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).checkout.success;
+---
+
+<Layout title={copy.title} description={copy.description} locale={locale}>
+  <div class="page">
+    <div class="card">
+      <div class="icon-wrap success">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+          <path d="M20 6L9 17l-5-5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <h1>{copy.heading}</h1>
+      <p class="lead">{copy.lead}</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>{copy.steps[0]}</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>{copy.steps[1]}</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>{copy.steps[2]}</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <a href={localizePath(locale, '/dashboard/')} class="btn btn-primary">{copy.dashboard}</a>
+        <a href={localizePath(locale, '/')} class="btn btn-secondary">{copy.home}</a>
+      </div>
+
+      <p class="note">{copy.note} <a href="mailto:support@contentai.vn">support@contentai.vn</a></p>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  .card {
+    background: rgb(255 255 255 / 0.82);
+    border-radius: 32px;
+    border: 1px solid rgb(21 33 27 / 0.08);
+    box-shadow: var(--shadow-lg);
+    padding: 52px 48px;
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+    backdrop-filter: blur(18px);
+  }
+
+  .icon-wrap {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 28px;
+  }
+
+  .icon-wrap.success {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    box-shadow: 0 12px 32px rgb(15 118 110 / 0.32);
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--ink-950);
+    margin-bottom: 10px;
+  }
+
+  .lead {
+    font-size: 16px;
+    color: var(--ink-700);
+    margin-bottom: 32px;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: left;
+    margin-bottom: 36px;
+    background: rgb(247 242 233 / 0.6);
+    border-radius: 20px;
+    padding: 20px 24px;
+  }
+
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    font-size: 14px;
+    color: var(--ink-800);
+    line-height: 1.5;
+  }
+
+  .step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--ink-950);
+    color: #fff9ef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  .note {
+    font-size: 13px;
+    color: var(--ink-600);
+  }
+
+  .note a {
+    color: var(--primary);
+  }
+
+  @media (max-width: 560px) {
+    .card {
+      padding: 36px 24px;
+    }
+
+    .actions {
+      flex-direction: column;
+    }
+  }
+</style>

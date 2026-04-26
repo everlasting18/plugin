@@ -1,11 +1,22 @@
 ---
-// Header - always shows login button on server side (auth is client-side)
+import type { Locale } from '../i18n/config';
+import { getAlternateLocale, localizePath, switchLocalePath } from '../i18n/config';
+import { getDictionary } from '../i18n/messages';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? 'vi';
+const copy = getDictionary(locale).header;
+const alternateLocale = getAlternateLocale(locale);
+const alternateHref = switchLocalePath(Astro.url.pathname, alternateLocale);
 ---
 
 <nav class="nav" id="mainNav">
   <div class="container">
     <div class="nav-inner">
-      <a href="/" class="nav-logo">
+      <a href={localizePath(locale, '/')} class="nav-logo">
         <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="28" height="28" rx="8" fill="#15211b" />
           <path d="M8 10h12M8 14h8M8 18h10" stroke="#FFF8EF" stroke-width="2" stroke-linecap="round" />
@@ -14,54 +25,61 @@
       </a>
 
       <div class="nav-links">
-        <a href="/#features" class="nav-link">Tính năng</a>
-        <a href="/#pricing" class="nav-link">Bảng giá</a>
-        <a href="/#download" class="nav-link">Tải về</a>
-        <a href="/docs" class="nav-link">Tài liệu</a>
+        <a href={localizePath(locale, '/#features')} class="nav-link">{copy.nav.features}</a>
+        <a href={localizePath(locale, '/#pricing')} class="nav-link">{copy.nav.pricing}</a>
+        <a href={localizePath(locale, '/#download')} class="nav-link">{copy.nav.download}</a>
+        <a href={localizePath(locale, '/docs/')} class="nav-link">{copy.nav.docs}</a>
       </div>
 
-      <button
-        type="button"
-        class="nav-toggle"
-        id="navToggle"
-        aria-label="Mở menu"
-        aria-expanded="false"
-        aria-controls="navPanel"
-      >
-        <span></span>
-        <span></span>
-      </button>
-
-      <div class="nav-user" id="navUser">
-        <a href="/login" class="btn btn-google nav-login">
-          <svg width="18" height="18" viewBox="0 0 24 24">
-            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-          </svg>
-          Đăng nhập Google
+      <div class="nav-actions">
+        <a href={alternateHref} class="nav-locale" hreflang={alternateLocale}>
+          {alternateLocale.toUpperCase()}
         </a>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          id="navToggle"
+          aria-label={copy.openMenu}
+          aria-expanded="false"
+          aria-controls="navPanel"
+        >
+          <span></span>
+          <span></span>
+        </button>
+
+        <div class="nav-user" id="navUser">
+          <a href={localizePath(locale, '/login/')} class="btn btn-google nav-login">
+            <svg width="18" height="18" viewBox="0 0 24 24">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+            </svg>
+            {copy.loginGoogle}
+          </a>
+        </div>
       </div>
     </div>
 
     <div class="nav-panel" id="navPanel">
       <div class="nav-panel-links">
-        <a href="/#features" class="nav-panel-link">Tính năng</a>
-        <a href="/#pricing" class="nav-panel-link">Bảng giá</a>
-        <a href="/#download" class="nav-panel-link">Tải về</a>
-        <a href="/docs" class="nav-panel-link">Tài liệu</a>
-        <a href="/dashboard" class="nav-panel-link">Dashboard</a>
+        <a href={localizePath(locale, '/#features')} class="nav-panel-link">{copy.nav.features}</a>
+        <a href={localizePath(locale, '/#pricing')} class="nav-panel-link">{copy.nav.pricing}</a>
+        <a href={localizePath(locale, '/#download')} class="nav-panel-link">{copy.nav.download}</a>
+        <a href={localizePath(locale, '/docs/')} class="nav-panel-link">{copy.nav.docs}</a>
+        <a href={localizePath(locale, '/dashboard/')} class="nav-panel-link">{copy.nav.dashboard}</a>
+        <a href={alternateHref} class="nav-panel-link nav-panel-locale">{alternateLocale.toUpperCase()}</a>
       </div>
       <div class="nav-panel-auth" id="navMobileAuth">
-        <a href="/login" class="btn btn-google nav-mobile-login">
+        <a href={localizePath(locale, '/login/')} class="btn btn-google nav-mobile-login">
           <svg width="18" height="18" viewBox="0 0 24 24">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
             <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
           </svg>
-          Đăng nhập Google
+          {copy.loginGoogle}
         </a>
       </div>
     </div>
@@ -69,9 +87,13 @@
 </nav>
 
 <script>
+  import { detectLocaleFromPathname, localizePath } from '../i18n/config.ts';
+  import { getDictionary } from '../i18n/messages.ts';
   import { createPocketBaseClient, syncPocketBaseCookie } from '../lib/pocketbase.ts';
   import { runtimeConfig } from '../lib/runtime.ts';
 
+  const locale = detectLocaleFromPathname(window.location.pathname);
+  const copy = getDictionary(locale).header;
   const pb = createPocketBaseClient(runtimeConfig.pbUrl);
   const navUser = document.getElementById('navUser')!;
   const navToggle = document.getElementById('navToggle') as HTMLButtonElement | null;
@@ -90,7 +112,7 @@
 
   function buildLoginLink(extraClass = '') {
     const link = document.createElement('a');
-    link.href = '/login';
+    link.href = localizePath(locale, '/login/');
     link.className = `btn btn-google ${extraClass}`.trim();
     link.innerHTML = `
       <svg width="18" height="18" viewBox="0 0 24 24">
@@ -99,12 +121,12 @@
         <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
         <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
       </svg>
-      Đăng nhập Google
+      ${copy.loginGoogle}
     `;
     return link;
   }
 
-  async function resolveTierLabel() {
+  async function resolveTierLabel(): Promise<'pro' | 'free' | null> {
     if (!pb.authStore.isValid) return null;
     try {
       const result = await pb.collection('user_domains').getList(1, 50, {
@@ -112,7 +134,7 @@
         fields: 'domain,license_key,tier',
       });
 
-      if (result.items.length === 0) return 'Free';
+      if (result.items.length === 0) return 'free';
 
       const statuses = await Promise.all(
         result.items.map(async (item) => {
@@ -136,10 +158,10 @@
 
       const anyResolved = statuses.some(Boolean);
       if (anyResolved) {
-        return statuses.some((item) => item?.isPro === true) ? 'Pro' : 'Free';
+        return statuses.some((item) => item?.isPro === true) ? 'pro' : 'free';
       }
 
-      return result.items.some((item) => item.tier === 'pro') ? 'Pro' : 'Free';
+      return result.items.some((item) => item.tier === 'pro') ? 'pro' : 'free';
     } catch {
       return null;
     }
@@ -165,8 +187,9 @@
 
     const badge = document.createElement('span');
     const tier = await resolveTierLabel();
-    badge.className = `badge ${tier === 'Pro' ? 'badge-pro' : 'badge-free'}`;
-    badge.textContent = tier || 'Tài khoản';
+    const tierLabel = tier === 'pro' ? copy.tier.pro : copy.tier.free;
+    badge.className = `badge ${tier === 'pro' ? 'badge-pro' : 'badge-free'}`;
+    badge.textContent = tierLabel || copy.accountFallback;
 
     const avatarWrap = document.createElement('div');
     avatarWrap.className = 'nav-avatar';
@@ -183,6 +206,20 @@
     email.className = 'nav-email';
     email.textContent = user?.email || '';
 
+    const accountMeta = document.createElement('div');
+    accountMeta.className = 'nav-account-meta';
+
+    const accountLabel = document.createElement('span');
+    accountLabel.className = 'nav-account-label';
+    accountLabel.textContent = copy.dashboardLabel;
+
+    accountMeta.append(email, accountLabel);
+
+    const accountLink = document.createElement('a');
+    accountLink.href = localizePath(locale, '/dashboard/');
+    accountLink.className = 'nav-account-link';
+    accountLink.append(badge, avatarWrap, accountMeta);
+
     const logoutBtn = document.createElement('button');
     logoutBtn.className = 'btn btn-secondary';
     logoutBtn.style.padding = '10px 16px';
@@ -191,16 +228,16 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      Đăng xuất
+      ${copy.logout}
     `;
     logoutBtn.addEventListener('click', () => {
       pb.authStore.clear();
       syncAuthCookie();
       setPanelOpen(false);
-      window.location.href = '/';
+      window.location.href = localizePath(locale, '/');
     });
 
-    navUser.append(badge, avatarWrap, email, logoutBtn);
+    navUser.append(accountLink, logoutBtn);
 
     if (navMobileAuth) {
       const mobileWrap = document.createElement('div');
@@ -215,20 +252,20 @@
       mobileEmail.textContent = user?.email || '';
       mobileMeta.append(mobileBadge, mobileEmail);
 
-      const dashboardLink = document.createElement('a');
-      dashboardLink.href = '/dashboard';
-      dashboardLink.className = 'btn btn-primary nav-mobile-dashboard';
-      dashboardLink.textContent = 'Mở Dashboard';
+      const mobileDashboardLink = document.createElement('a');
+      mobileDashboardLink.href = localizePath(locale, '/dashboard/');
+      mobileDashboardLink.className = 'btn btn-primary nav-mobile-dashboard';
+      mobileDashboardLink.textContent = copy.openDashboard;
 
       const mobileLogout = logoutBtn.cloneNode(true) as HTMLButtonElement;
       mobileLogout.addEventListener('click', () => {
         pb.authStore.clear();
         syncAuthCookie();
         setPanelOpen(false);
-        window.location.href = '/';
+        window.location.href = localizePath(locale, '/');
       });
 
-      mobileWrap.append(mobileMeta, dashboardLink, mobileLogout);
+      mobileWrap.append(mobileMeta, mobileDashboardLink, mobileLogout);
       navMobileAuth.appendChild(mobileWrap);
     }
   }
@@ -280,6 +317,12 @@
     gap: 10px;
   }
 
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
   .nav-link {
     padding: 10px 14px;
     border-radius: 999px;
@@ -300,6 +343,57 @@
     align-items: center;
     gap: 10px;
     min-height: 42px;
+  }
+
+  .nav-locale {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 46px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgb(21 33 27 / 0.1);
+    background: rgb(255 255 255 / 0.76);
+    color: var(--ink-900);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .nav-locale:hover {
+    text-decoration: none;
+    border-color: rgb(15 118 110 / 0.26);
+    background: rgb(215 244 239 / 0.44);
+  }
+
+  .nav-account-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1px solid rgb(21 33 27 / 0.08);
+    background: rgb(255 255 255 / 0.74);
+    color: var(--ink-900);
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.68);
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  }
+
+  .nav-account-link:hover {
+    text-decoration: none;
+    background: rgb(255 255 255 / 0.94);
+    border-color: rgb(21 33 27 / 0.18);
+    transform: translateY(-1px);
+  }
+
+  .nav-account-meta {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
   }
 
   .nav-toggle {
@@ -359,6 +453,14 @@
     white-space: nowrap;
   }
 
+  .nav-account-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-600);
+  }
+
   .nav-panel {
     display: none;
   }
@@ -381,6 +483,10 @@
     }
 
     .nav-panel {
+      display: none;
+    }
+
+    .nav-panel[data-open='true'] {
       display: grid;
       gap: 14px;
       margin-top: 12px;
@@ -389,13 +495,6 @@
       border: 1px solid rgb(21 33 27 / 0.08);
       background: rgb(255 255 255 / 0.76);
       box-shadow: var(--shadow);
-      opacity: 0;
-      transform: translateY(-8px);
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-
-    .nav-panel[data-open='true'] {
       opacity: 1;
       transform: translateY(0);
       pointer-events: auto;
@@ -418,6 +517,12 @@
     .nav-panel-link:hover {
       text-decoration: none;
       background: rgb(215 244 239 / 0.46);
+    }
+
+    .nav-panel-locale {
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
     }
 
     .nav-mobile-login,
@@ -454,12 +559,21 @@
   }
 
   @media (max-width: 620px) {
-    .nav-email {
+    .nav-account-label {
       display: none;
+    }
+
+    .nav-email {
+      max-width: 112px;
     }
 
     .nav {
       padding: 12px 0;
+    }
+
+    .nav-locale {
+      min-width: 42px;
+      padding: 0 12px;
     }
   }
 </style>
